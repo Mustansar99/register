@@ -28,9 +28,15 @@ class NotificationService {
       // Fall back to default if timezone lookup fails.
     }
 
-    const androidInit = AndroidInitializationSettings('ic_stat_register');
-    const initSettings = InitializationSettings(android: androidInit);
-    await _plugin.initialize(settings: initSettings);
+    try {
+      const androidInit = AndroidInitializationSettings('ic_stat_register');
+      const initSettings = InitializationSettings(android: androidInit);
+      await _plugin.initialize(settings: initSettings);
+    } catch (_) {
+      const fallbackInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const initSettings = InitializationSettings(android: fallbackInit);
+      await _plugin.initialize(settings: initSettings);
+    }
     _initialized = true;
   }
 
