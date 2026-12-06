@@ -13,6 +13,12 @@
         android:strokeColor="#E2A25D"
         android:strokeWidth="3.0"
         android:pathData="M35,26h38c3.3,0 6,2.7 6,6v44c0,3.3 -2.7,6 -6,6H35c-3.3,0 -6,-2.7 -6,-6V32c0,-3.3 2.7,-6 6,-6z" />
+    <!-- Dashed inner leather stitches -->
+    <path
+        android:strokeColor="#59F8ECDD"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M36,30h4 M44,30h4 M52,30h4 M60,30h4 M68,30h4 M74,34v4 M74,42v4 M74,50v4 M74,58v4 M74,66v4 M74,74v3 M68,78h4 M60,78h4 M52,78h4 M44,78h4 M36,78h4 M33,73v4 M33,65v4 M33,57v4 M33,49v4 M33,41v4 M33,33v4" />
     <path android:strokeColor="#E2A25D" android:strokeWidth="2.5" android:pathData="M41,26v56" />
     <path android:fillColor="#E2A25D" android:pathData="M59,26v21l5,-4l5,4V26z" />
     <path android:strokeColor="#F8ECDD" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M48,56h22" />

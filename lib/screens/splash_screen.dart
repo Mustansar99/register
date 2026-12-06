@@ -107,99 +107,247 @@ class _ThemeLogoPreview extends StatelessWidget {
   final RegisterThemeId themeId;
   final RegisterColors rc;
 
+  RegisterThemeId _resolveConcreteTheme(BuildContext context) {
+    if (themeId != RegisterThemeId.system) return themeId;
+    final b = MediaQuery.platformBrightnessOf(context);
+    return b == Brightness.dark
+        ? RegisterThemeId.archivalDark
+        : RegisterThemeId.archivalPaper;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final concrete = _resolveConcreteTheme(context);
     final spec = Theme.of(context).extension<RegisterThemeSpec>()!;
+
     return Container(
-      width: 96,
-      height: 96,
+      width: 100,
+      height: 100,
       decoration: BoxDecoration(
-        color: rc.cardBg,
-        borderRadius: BorderRadius.circular(24),
+        color: concrete == RegisterThemeId.militaryLog
+            ? const Color(0xFF2C312B)
+            : rc.paperBg,
+        gradient: concrete == RegisterThemeId.brushedSteel
+            ? const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF343942), Color(0xFF20242B)],
+              )
+            : (concrete == RegisterThemeId.maroonFolio
+                ? const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF5A2230), Color(0xFF3D141E)],
+                  )
+                : null),
+        borderRadius: BorderRadius.circular(26),
         border: Border.all(color: spec.borderColor, width: 2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
           ),
         ],
       ),
-      child: CustomPaint(
-        painter: _RegisterLogoPainter(rc: rc, spec: spec),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: CustomPaint(
+          painter: _RegisterLogoPainter(concreteTheme: concrete, rc: rc),
+        ),
       ),
     );
   }
 }
 
 class _RegisterLogoPainter extends CustomPainter {
-  const _RegisterLogoPainter({required this.rc, required this.spec});
+  const _RegisterLogoPainter({
+    required this.concreteTheme,
+    required this.rc,
+  });
+
+  final RegisterThemeId concreteTheme;
   final RegisterColors rc;
-  final RegisterThemeSpec spec;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+
+    // Military Log split olive/grey diagonal backdrop
+    if (concreteTheme == RegisterThemeId.militaryLog) {
+      final tri = Path()
+        ..moveTo(0, 0)
+        ..lineTo(w, 0)
+        ..lineTo(0, h)
+        ..close();
+      canvas.drawPath(tri, Paint()..color = const Color(0xFF3A4338));
+    }
+
+    final isMilitary = concreteTheme == RegisterThemeId.militaryLog;
+    final isSteel = concreteTheme == RegisterThemeId.brushedSteel;
+    final isLeather = concreteTheme == RegisterThemeId.saddleLeather;
+    final isMaroon = concreteTheme == RegisterThemeId.maroonFolio;
+
+    final bookRadius = isMilitary ? 3.0 : (isSteel ? 4.0 : (isLeather ? 6.0 : 5.0));
     final bookRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.24, h * 0.16, w * 0.52, h * 0.68),
-      Radius.circular(spec.useMonoDisplay ? 4 : 6),
+      Rect.fromLTWH(w * 0.22, h * 0.16, w * 0.56, h * 0.68),
+      Radius.circular(bookRadius),
     );
 
-    canvas.drawRRect(
-      bookRect,
-      Paint()..color = rc.paperBg,
-    );
+    final Color bookStroke = switch (concreteTheme) {
+      RegisterThemeId.archivalPaper => const Color(0xFF1E1A16),
+      RegisterThemeId.archivalDark => const Color(0xFFF3EFE6),
+      RegisterThemeId.maroonFolio => const Color(0xFFF0C475),
+      RegisterThemeId.militaryLog => const Color(0xFFE8EDE3),
+      RegisterThemeId.saddleLeather => const Color(0xFFE2A25D),
+      RegisterThemeId.brushedSteel => const Color(0xFFA6B0BD),
+      RegisterThemeId.system => rc.inkPrimary,
+    };
+
+    final Color spineColor = switch (concreteTheme) {
+      RegisterThemeId.militaryLog => const Color(0xFF8FB37B),
+      RegisterThemeId.brushedSteel => const Color(0xFF7EB6E8),
+      _ => bookStroke,
+    };
+
+    canvas.drawRRect(bookRect, Paint()..color = rc.cardBg);
     canvas.drawRRect(
       bookRect,
       Paint()
-        ..color = spec.borderColor
+        ..color = bookStroke
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.6,
     );
 
+    // Saddle Leather dashed inner stitch
+    if (isLeather) {
+      final stitchRect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * 0.265, h * 0.205, w * 0.47, h * 0.59),
+        const Radius.circular(3.5),
+      );
+      final path = Path()..addRRect(stitchRect);
+      final stitchPaint = Paint()
+        ..color = const Color(0xFFF8ECDD).withValues(alpha: 0.4)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2;
+      for (final m in path.computeMetrics()) {
+        double d = 0;
+        while (d < m.length) {
+          canvas.drawPath(
+            m.extractPath(d, (d + 3.5).clamp(0, m.length)),
+            stitchPaint,
+          );
+          d += 6.5;
+        }
+      }
+    }
+
+    // Brushed Steel corner rivets
+    if (isSteel) {
+      final rivetPaint = Paint()..color = const Color(0xFF7EB6E8);
+      for (final offset in [
+        Offset(w * 0.28, h * 0.22),
+        Offset(w * 0.72, h * 0.22),
+        Offset(w * 0.28, h * 0.78),
+        Offset(w * 0.72, h * 0.78),
+      ]) {
+        canvas.drawCircle(offset, 1.8, rivetPaint);
+      }
+    }
+
     // Spine line
     canvas.drawLine(
-      Offset(w * 0.35, h * 0.16),
-      Offset(w * 0.35, h * 0.84),
+      Offset(w * 0.34, h * 0.16),
+      Offset(w * 0.34, h * 0.84),
       Paint()
-        ..color = rc.accentBlue
+        ..color = spineColor
         ..strokeWidth = 2.2,
     );
 
-    // Bookmark ribbon
-    final ribbon = Path()
-      ..moveTo(w * 0.56, h * 0.16)
-      ..lineTo(w * 0.56, h * 0.42)
-      ..lineTo(w * 0.62, h * 0.36)
-      ..lineTo(w * 0.68, h * 0.42)
-      ..lineTo(w * 0.68, h * 0.16)
-      ..close();
-    canvas.drawPath(ribbon, Paint()..color = rc.accentBlue);
+    // Maroon Folio gold spine bands
+    if (isMaroon) {
+      final bandPaint = Paint()
+        ..color = const Color(0xFFF0C475)
+        ..strokeWidth = 2.0;
+      canvas.drawLine(Offset(w * 0.22, h * 0.33), Offset(w * 0.34, h * 0.33), bandPaint);
+      canvas.drawLine(Offset(w * 0.22, h * 0.67), Offset(w * 0.34, h * 0.67), bandPaint);
+    }
 
-    // Ledger lines
+    // Bookmark ribbon / tactical tag
+    if (isSteel) {
+      canvas.drawRect(
+        Rect.fromLTWH(w * 0.55, h * 0.16, w * 0.12, h * 0.21),
+        Paint()..color = const Color(0xFF7EB6E8),
+      );
+    } else {
+      final ribbonColor = switch (concreteTheme) {
+        RegisterThemeId.archivalPaper => const Color(0xFF284D7A),
+        RegisterThemeId.archivalDark => const Color(0xFF7CA7DB),
+        RegisterThemeId.maroonFolio => const Color(0xFFF0C475),
+        RegisterThemeId.militaryLog => const Color(0xFF8FB37B),
+        RegisterThemeId.saddleLeather => const Color(0xFFE2A25D),
+        _ => rc.accentBlue,
+      };
+      final ribbon = Path()
+        ..moveTo(w * 0.56, h * 0.16)
+        ..lineTo(w * 0.56, h * 0.40)
+        ..lineTo(w * 0.62, h * 0.34)
+        ..lineTo(w * 0.68, h * 0.40)
+        ..lineTo(w * 0.68, h * 0.16)
+        ..close();
+      canvas.drawPath(ribbon, Paint()..color = ribbonColor);
+
+      if (concreteTheme == RegisterThemeId.archivalPaper ||
+          concreteTheme == RegisterThemeId.archivalDark) {
+        canvas.drawPath(
+          ribbon,
+          Paint()
+            ..color = bookStroke
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6
+            ..strokeJoin = StrokeJoin.round,
+        );
+      } else if (isMilitary) {
+        final chev = Path()
+          ..moveTo(w * 0.59, h * 0.26)
+          ..lineTo(w * 0.62, h * 0.225)
+          ..lineTo(w * 0.65, h * 0.26);
+        canvas.drawPath(
+          chev,
+          Paint()
+            ..color = const Color(0xFF2C312B)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8
+            ..strokeCap = StrokeCap.square,
+        );
+      }
+    }
+
+    // 3 Ledger Lines
     final linePaint = Paint()
       ..strokeWidth = 2.6
-      ..strokeCap = spec.useMonoDisplay ? StrokeCap.square : StrokeCap.round;
+      ..strokeCap = isMilitary ? StrokeCap.square : StrokeCap.round;
 
     canvas.drawLine(
-      Offset(w * 0.43, h * 0.53),
-      Offset(w * 0.67, h * 0.53),
+      Offset(w * 0.42, h * 0.52),
+      Offset(w * 0.68, h * 0.52),
       linePaint..color = rc.inkPrimary,
     );
     canvas.drawLine(
-      Offset(w * 0.43, h * 0.63),
-      Offset(w * 0.62, h * 0.63),
+      Offset(w * 0.42, h * 0.62),
+      Offset(w * 0.63, h * 0.62),
       linePaint..color = rc.incomeGreen,
     );
     canvas.drawLine(
-      Offset(w * 0.43, h * 0.73),
-      Offset(w * 0.57, h * 0.73),
-      linePaint..color = rc.expenseRed,
+      Offset(w * 0.42, h * 0.72),
+      Offset(w * 0.57, h * 0.72),
+      linePaint
+        ..color = isMilitary ? const Color(0xFFC99438) : rc.expenseRed,
     );
   }
 
   @override
   bool shouldRepaint(covariant _RegisterLogoPainter old) =>
-      old.rc != rc || old.spec != spec;
+      old.concreteTheme != concreteTheme || old.rc != rc;
 }

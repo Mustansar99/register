@@ -455,27 +455,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
                 Center(
-                  child: Column(
-                    children: [
-                      Text(
-                        'Made by Must',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: rc.inkPrimary,
-                        ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: rc.cardBg,
+                      borderRadius: BorderRadius.circular(spec.cardRadius),
+                      border: Border.all(
+                        color: rc.ruledLine,
+                        width: spec.borderWidth,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Beta 0.3',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: rc.inkSecondary,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Made by Must',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            fontFamily:
+                                spec.useSerifDisplay ? 'Georgia' : null,
+                            color: rc.inkPrimary,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          'Beta 0.3',
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: rc.inkSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
