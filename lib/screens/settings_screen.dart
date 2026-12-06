@@ -20,6 +20,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _themeMenuOpen = false;
   String? _statusMsg;
 
+  Future<void> _confirmAndSwitchTheme(RegisterThemeId target) async {
+    final c = widget.controller;
+    c.hapticSelection();
+    if (c.themeId == target) {
+      setState(() => _themeMenuOpen = false);
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final rc = Theme.of(ctx).extension<RegisterColors>()!;
+        return AlertDialog(
+          backgroundColor: rc.cardBg,
+          title: Text(
+            'Switch to ${target.label}?',
+            style: TextStyle(color: rc.inkPrimary, fontWeight: FontWeight.w800),
+          ),
+          content: Text(
+            'Register will close to apply the new theme and update the app icon.',
+            style: TextStyle(color: rc.inkSecondary),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('No'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Yes'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true) {
+      setState(() => _themeMenuOpen = false);
+      await c.setTheme(target);
+    }
+  }
+
   Future<void> _pickReminderTime() async {
     widget.controller.hapticLight();
     final picked = await showTimePicker(
@@ -179,11 +221,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             children: RegisterThemeId.values.map((t) {
                               final selected = c.themeId == t;
                               return InkWell(
-                                onTap: () {
-                                  c.hapticSelection();
-                                  c.setTheme(t);
-                                  setState(() => _themeMenuOpen = false);
-                                },
+                                onTap: () => _confirmAndSwitchTheme(t),
                                 child: Container(
                                   color: selected
                                       ? rc.accentBlue.withValues(alpha: 0.12)
