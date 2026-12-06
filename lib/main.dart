@@ -10,24 +10,48 @@ void main() {
   runApp(RegisterApp(controller: controller));
 }
 
-class RegisterApp extends StatelessWidget {
+class RegisterApp extends StatefulWidget {
   const RegisterApp({super.key, required this.controller});
   final RegisterController controller;
 
   @override
+  State<RegisterApp> createState() => _RegisterAppState();
+}
+
+class _RegisterAppState extends State<RegisterApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      widget.controller.flushPendingIconSync();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: controller,
+      animation: widget.controller,
       builder: (context, _) {
         final platformBrightness = MediaQuery.platformBrightnessOf(context);
         return MaterialApp(
           title: 'Register',
           debugShowCheckedModeBanner: false,
           theme: buildRegisterThemeForId(
-            controller.themeId,
+            widget.controller.themeId,
             platformBrightness,
           ),
-          home: LoadingStartupScreen(controller: controller),
+          home: LoadingStartupScreen(controller: widget.controller),
         );
       },
     );

@@ -292,3 +292,57 @@ class _DashedStitchPainter extends CustomPainter {
   bool shouldRepaint(covariant _DashedStitchPainter old) =>
       old.color != color || old.radius != radius;
 }
+
+/// Wraps a bottom sheet so only a deliberate long downward swipe dismisses it,
+/// preventing accidental closes during horizontal or short swipes.
+class LongSwipeDismissSheet extends StatefulWidget {
+  const LongSwipeDismissSheet({
+    super.key,
+    required this.child,
+    this.dismissThreshold = 130.0,
+  });
+
+  final Widget child;
+  final double dismissThreshold;
+
+  @override
+  State<LongSwipeDismissSheet> createState() => _LongSwipeDismissSheetState();
+}
+
+class _LongSwipeDismissSheetState extends State<LongSwipeDismissSheet> {
+  double _dragY = 0;
+
+  void _onDragUpdate(DragUpdateDetails details) {
+    final next = _dragY + details.delta.dy;
+    setState(() => _dragY = next < 0 ? 0 : next);
+  }
+
+  void _onDragEnd(DragEndDetails details) {
+    final vy = details.velocity.pixelsPerSecond.dy;
+    final shouldDismiss = _dragY >= widget.dismissThreshold ||
+        (vy > 950 && _dragY >= 55);
+    if (shouldDismiss) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _dragY = 0);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onVerticalDragUpdate: _onDragUpdate,
+      onVerticalDragEnd: _onDragEnd,
+      onVerticalDragCancel: () => setState(() => _dragY = 0),
+      child: AnimatedContainer(
+        duration: _dragY == 0
+            ? const Duration(milliseconds: 180)
+            : Duration.zero,
+        curve: Curves.easeOutCubic,
+        transform: Matrix4.translationValues(0, _dragY, 0),
+        child: widget.child,
+      ),
+    );
+  }
+}

@@ -20,13 +20,17 @@ Future<void> showEntrySheet(
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
+    isDismissible: true,
+    enableDrag: false,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (context) => _EntrySheet(
-      controller: controller,
-      isIncome: isIncome,
-      targetDate: targetDate ?? DateTime.now(),
-      existingEntry: existingEntry,
+    builder: (context) => LongSwipeDismissSheet(
+      child: _EntrySheet(
+        controller: controller,
+        isIncome: isIncome,
+        targetDate: targetDate ?? DateTime.now(),
+        existingEntry: existingEntry,
+      ),
     ),
   );
 }

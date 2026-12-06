@@ -6,6 +6,7 @@ import '../models/account_type.dart';
 import '../models/ledger_entry.dart';
 import '../state/register_controller.dart';
 import '../theme/register_theme.dart';
+import 'register_decorations.dart';
 
 /// Bottom sheet for transferring money between Cash, Card, and Savings.
 Future<void> showTransferSheet(
@@ -16,11 +17,15 @@ Future<void> showTransferSheet(
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
+    isDismissible: true,
+    enableDrag: false,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (context) => _TransferSheet(
-      controller: controller,
-      targetDate: targetDate ?? DateTime.now(),
+    builder: (context) => LongSwipeDismissSheet(
+      child: _TransferSheet(
+        controller: controller,
+        targetDate: targetDate ?? DateTime.now(),
+      ),
     ),
   );
 }

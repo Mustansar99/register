@@ -242,6 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             flex: 6,
                             child: _RegisterConsoleKey(
                               label: '⇄',
+                              icon: Icons.swap_horiz_rounded,
                               background: rc.cardBg,
                               foreground: rc.transferAmber,
                               borderColor: spec.borderColor,
@@ -1090,6 +1091,7 @@ class _SingleDayFeed extends StatelessWidget {
 class _RegisterConsoleKey extends StatefulWidget {
   const _RegisterConsoleKey({
     required this.label,
+    this.icon,
     required this.background,
     required this.foreground,
     required this.borderColor,
@@ -1097,6 +1099,7 @@ class _RegisterConsoleKey extends StatefulWidget {
   });
 
   final String label;
+  final IconData? icon;
   final Color background;
   final Color foreground;
   final Color borderColor;
@@ -1153,20 +1156,26 @@ class _RegisterConsoleKeyState extends State<_RegisterConsoleKey> {
                 ],
         ),
         child: Center(
-          child: Text(
-            widget.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: spec.useSerifDisplay
-                  ? 'Georgia'
-                  : (spec.useMonoDisplay ? 'monospace' : null),
-              fontSize: spec.useMonoDisplay ? 12 : 13.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: spec.useMonoDisplay ? 0.6 : 0.2,
-              color: widget.foreground,
-            ),
-          ),
+          child: widget.icon != null
+              ? Icon(
+                  widget.icon,
+                  size: 22,
+                  color: widget.foreground,
+                )
+              : Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: spec.useSerifDisplay
+                        ? 'Georgia'
+                        : (spec.useMonoDisplay ? 'monospace' : null),
+                    fontSize: spec.useMonoDisplay ? 12 : 13.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: spec.useMonoDisplay ? 0.6 : 0.2,
+                    color: widget.foreground,
+                  ),
+                ),
         ),
       ),
     );
