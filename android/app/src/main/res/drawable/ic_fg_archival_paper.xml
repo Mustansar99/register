@@ -3,7 +3,12 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Ledger Book Cover -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.72"
+        android:scaleY="0.72">
+        <!-- Ledger Book Cover -->
     <path
         android:fillColor="#FFFDF8"
         android:strokeColor="#1E1A16"
@@ -22,4 +27,5 @@
     <path android:strokeColor="#1E1A16" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M48,56h22" />
     <path android:strokeColor="#236B43" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M48,64h18" />
     <path android:strokeColor="#9E2B2B" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M48,72h13" />
+    </group>
 </vector>
