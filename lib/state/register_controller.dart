@@ -7,7 +7,6 @@ import '../data/database_helper.dart';
 import '../models/account_type.dart';
 import '../models/category_item.dart';
 import '../models/ledger_entry.dart';
-import '../services/app_icon_service.dart';
 import '../services/drive_backup_service.dart';
 import '../services/notification_service.dart';
 import '../theme/register_theme.dart';
@@ -38,7 +37,6 @@ class RegisterController extends ChangeNotifier {
 
   String currencySymbol = 'Rs';
   RegisterThemeId themeId = RegisterThemeId.system;
-  bool _pendingIconSync = false;
   bool showDecimals = false;
   bool hapticsEnabled = true;
   bool reminderEnabled = false;
@@ -320,20 +318,9 @@ class RegisterController extends ChangeNotifier {
 
   Future<void> setTheme(RegisterThemeId id) async {
     themeId = id;
-    _pendingIconSync = true;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('theme_id', id.id);
     notifyListeners();
-  }
-
-  /// Applies any pending launcher icon change when the app is backgrounded,
-  /// preventing Android from killing the active foreground activity.
-  Future<void> flushPendingIconSync() async {
-    if (!_pendingIconSync) return;
-    _pendingIconSync = false;
-    final systemBrightness =
-        WidgetsBinding.instance.platformDispatcher.platformBrightness;
-    await AppIconService.instance.syncForTheme(themeId, systemBrightness);
   }
 
   Future<void> setShowDecimals(bool value) async {
