@@ -28,7 +28,7 @@ class NotificationService {
       // Fall back to default if timezone lookup fails.
     }
 
-    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidInit = AndroidInitializationSettings('ic_stat_register');
     const initSettings = InitializationSettings(android: androidInit);
     await _plugin.initialize(settings: initSettings);
     _initialized = true;
@@ -69,6 +69,7 @@ class NotificationService {
       _channelId,
       _channelName,
       channelDescription: 'Reminds you to log your daily expenses in Register.',
+      icon: 'ic_stat_register',
       importance: Importance.high,
       priority: Priority.high,
     );
@@ -104,6 +105,7 @@ class NotificationService {
       _channelId,
       _channelName,
       channelDescription: 'Reminds you to log your daily expenses in Register.',
+      icon: 'ic_stat_register',
       importance: Importance.high,
       priority: Priority.high,
     );

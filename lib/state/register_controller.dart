@@ -7,6 +7,7 @@ import '../data/database_helper.dart';
 import '../models/account_type.dart';
 import '../models/category_item.dart';
 import '../models/ledger_entry.dart';
+import '../services/app_icon_service.dart';
 import '../services/drive_backup_service.dart';
 import '../services/notification_service.dart';
 import '../theme/register_theme.dart';
@@ -320,6 +321,9 @@ class RegisterController extends ChangeNotifier {
     themeId = id;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('theme_id', id.id);
+    final systemBrightness =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness;
+    await AppIconService.instance.syncForTheme(id, systemBrightness);
     notifyListeners();
   }
 

@@ -170,7 +170,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         firstChild: const SizedBox.shrink(),
                         secondChild: Container(
                           decoration: BoxDecoration(
-                            color: rc.paperBg.withValues(alpha: 0.55),
+                            color: rc.tabBarBg.withValues(alpha: 0.55),
                             border: Border(
                               top: BorderSide(color: rc.ruledLine),
                             ),
@@ -184,7 +184,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   c.setTheme(t);
                                   setState(() => _themeMenuOpen = false);
                                 },
-                                child: Padding(
+                                child: Container(
+                                  color: selected
+                                      ? rc.accentBlue.withValues(alpha: 0.12)
+                                      : null,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 16,
                                     vertical: 11,
@@ -192,14 +195,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   child: Row(
                                     children: [
                                       Container(
-                                        width: 18,
-                                        height: 18,
+                                        width: 22,
+                                        height: 22,
+                                        padding: const EdgeInsets.all(2),
                                         decoration: BoxDecoration(
-                                          color: t.swatchColor,
                                           shape: BoxShape.circle,
+                                          color: rc.cardBg,
                                           border: Border.all(
-                                            color: rc.ruledLine,
-                                            width: 1.2,
+                                            color: rc.inkPrimary
+                                                .withValues(alpha: 0.45),
+                                            width: 1.4,
+                                          ),
+                                        ),
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            color: t.swatchColor,
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: Colors.black26,
+                                              width: 0.6,
+                                            ),
                                           ),
                                         ),
                                       ),

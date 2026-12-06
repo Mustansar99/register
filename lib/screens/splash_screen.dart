@@ -77,14 +77,9 @@ class _LoadingStartupScreenState extends State<LoadingStartupScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(26),
-              child: Image.asset(
-                'assets/icon/icon_full.png',
-                width: 96,
-                height: 96,
-                fit: BoxFit.cover,
-              ),
+            _ThemeLogoPreview(
+              themeId: widget.controller.themeId,
+              rc: rc,
             ),
             const SizedBox(height: 22),
             SizedBox(
@@ -105,4 +100,106 @@ class _LoadingStartupScreenState extends State<LoadingStartupScreen> {
       ),
     );
   }
+}
+
+class _ThemeLogoPreview extends StatelessWidget {
+  const _ThemeLogoPreview({required this.themeId, required this.rc});
+  final RegisterThemeId themeId;
+  final RegisterColors rc;
+
+  @override
+  Widget build(BuildContext context) {
+    final spec = Theme.of(context).extension<RegisterThemeSpec>()!;
+    return Container(
+      width: 96,
+      height: 96,
+      decoration: BoxDecoration(
+        color: rc.cardBg,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: spec.borderColor, width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: CustomPaint(
+        painter: _RegisterLogoPainter(rc: rc, spec: spec),
+      ),
+    );
+  }
+}
+
+class _RegisterLogoPainter extends CustomPainter {
+  const _RegisterLogoPainter({required this.rc, required this.spec});
+  final RegisterColors rc;
+  final RegisterThemeSpec spec;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final bookRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.24, h * 0.16, w * 0.52, h * 0.68),
+      Radius.circular(spec.useMonoDisplay ? 4 : 6),
+    );
+
+    canvas.drawRRect(
+      bookRect,
+      Paint()..color = rc.paperBg,
+    );
+    canvas.drawRRect(
+      bookRect,
+      Paint()
+        ..color = spec.borderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6,
+    );
+
+    // Spine line
+    canvas.drawLine(
+      Offset(w * 0.35, h * 0.16),
+      Offset(w * 0.35, h * 0.84),
+      Paint()
+        ..color = rc.accentBlue
+        ..strokeWidth = 2.2,
+    );
+
+    // Bookmark ribbon
+    final ribbon = Path()
+      ..moveTo(w * 0.56, h * 0.16)
+      ..lineTo(w * 0.56, h * 0.42)
+      ..lineTo(w * 0.62, h * 0.36)
+      ..lineTo(w * 0.68, h * 0.42)
+      ..lineTo(w * 0.68, h * 0.16)
+      ..close();
+    canvas.drawPath(ribbon, Paint()..color = rc.accentBlue);
+
+    // Ledger lines
+    final linePaint = Paint()
+      ..strokeWidth = 2.6
+      ..strokeCap = spec.useMonoDisplay ? StrokeCap.square : StrokeCap.round;
+
+    canvas.drawLine(
+      Offset(w * 0.43, h * 0.53),
+      Offset(w * 0.67, h * 0.53),
+      linePaint..color = rc.inkPrimary,
+    );
+    canvas.drawLine(
+      Offset(w * 0.43, h * 0.63),
+      Offset(w * 0.62, h * 0.63),
+      linePaint..color = rc.incomeGreen,
+    );
+    canvas.drawLine(
+      Offset(w * 0.43, h * 0.73),
+      Offset(w * 0.57, h * 0.73),
+      linePaint..color = rc.expenseRed,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RegisterLogoPainter old) =>
+      old.rc != rc || old.spec != spec;
 }

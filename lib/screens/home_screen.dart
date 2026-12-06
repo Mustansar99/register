@@ -471,131 +471,131 @@ class _BinderIndexTabs extends StatelessWidget {
     final spec = Theme.of(context).extension<RegisterThemeSpec>()!;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
-      decoration: BoxDecoration(
-        color: rc.tabBarBg,
-        border: Border(
-          bottom: BorderSide(color: spec.borderColor, width: spec.borderWidth),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: AccountType.values.map((tab) {
-          final isSelected = controller.selectedTab == tab;
-          final bal = controller.balanceFor(tab);
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+      color: rc.tabBarBg,
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              height: spec.borderWidth,
+              color: spec.borderColor,
+            ),
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: AccountType.values.map((tab) {
+              final isSelected = controller.selectedTab == tab;
+              final bal = controller.balanceFor(tab);
 
-          return Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2.5),
-              child: GestureDetector(
-                onTap: () => onSelectTab(tab),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutBack,
-                  transform: Matrix4.translationValues(
-                    0,
-                    isSelected ? -6.0 : 0.0,
-                    0,
-                  ),
-                  padding: EdgeInsets.fromLTRB(
-                    4,
-                    isSelected ? 8 : 6,
-                    4,
-                    isSelected ? 13 : 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? rc.cardBg
-                        : rc.paperBg.withValues(alpha: 0.72),
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(spec.tabRadius),
-                    ),
-                    border: Border(
-                      top: BorderSide(
-                        color: isSelected ? spec.borderColor : rc.ruledLine,
-                        width: spec.borderWidth,
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                  child: GestureDetector(
+                    onTap: () => onSelectTab(tab),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      padding: EdgeInsets.fromLTRB(
+                        4,
+                        isSelected ? 12 : 6,
+                        4,
+                        isSelected ? 10 : 7,
                       ),
-                      left: BorderSide(
-                        color: isSelected ? spec.borderColor : rc.ruledLine,
-                        width: spec.borderWidth,
-                      ),
-                      right: BorderSide(
-                        color: isSelected ? spec.borderColor : rc.ruledLine,
-                        width: spec.borderWidth,
-                      ),
-                    ),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.14),
-                              blurRadius: 10,
-                              offset: const Offset(0, -3),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (isSelected)
-                        Container(
-                          width: 28,
-                          height: 3,
-                          margin: const EdgeInsets.only(bottom: 4),
-                          decoration: BoxDecoration(
-                            color: rc.accentBlue,
-                            borderRadius: BorderRadius.circular(2),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? rc.cardBg
+                            : rc.paperBg.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(spec.tabRadius),
+                        ),
+                        border: Border(
+                          top: BorderSide(
+                            color:
+                                isSelected ? spec.borderColor : rc.ruledLine,
+                            width: spec.borderWidth,
+                          ),
+                          left: BorderSide(
+                            color:
+                                isSelected ? spec.borderColor : rc.ruledLine,
+                            width: spec.borderWidth,
+                          ),
+                          right: BorderSide(
+                            color:
+                                isSelected ? spec.borderColor : rc.ruledLine,
+                            width: spec.borderWidth,
                           ),
                         ),
-                      Text(
-                        tab.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight:
-                              isSelected ? FontWeight.w800 : FontWeight.w600,
-                          color: isSelected ? rc.inkPrimary : rc.inkSecondary,
-                        ),
                       ),
-                      const SizedBox(height: 2),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          CurrencyBadge(
-                            symbol: controller.currencySymbol,
-                            size: CurrencyBadgeSize.xs,
-                          ),
-                          Flexible(
-                            child: Text(
-                              controller.formatNumber(bal),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: 'monospace',
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                color: bal < 0
-                                    ? rc.expenseRed
-                                    : (isSelected
-                                        ? rc.inkPrimary
-                                        : rc.inkSecondary),
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures()
-                                ],
+                          if (isSelected)
+                            Container(
+                              width: 28,
+                              height: 3,
+                              margin: const EdgeInsets.only(bottom: 4),
+                              decoration: BoxDecoration(
+                                color: rc.accentBlue,
+                                borderRadius: BorderRadius.circular(2),
                               ),
                             ),
+                          Text(
+                            tab.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: isSelected
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color:
+                                  isSelected ? rc.inkPrimary : rc.inkSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CurrencyBadge(
+                                symbol: controller.currencySymbol,
+                                size: CurrencyBadgeSize.xs,
+                              ),
+                              Flexible(
+                                child: Text(
+                                  controller.formatNumber(bal),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'monospace',
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: bal < 0
+                                        ? rc.expenseRed
+                                        : (isSelected
+                                            ? rc.inkPrimary
+                                            : rc.inkSecondary),
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures()
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-          );
-        }).toList(),
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
   }
