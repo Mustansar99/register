@@ -12,6 +12,7 @@ import '../widgets/day_file_modal.dart';
 import '../widgets/entry_sheet.dart';
 import '../widgets/ink_entry_row.dart';
 import '../widgets/register_decorations.dart';
+import '../widgets/reset_balance_dialog.dart';
 import '../widgets/transfer_sheet.dart';
 import 'settings_screen.dart';
 
@@ -147,6 +148,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         onOpenCalendar: () {
                           c.hapticLight();
                           showCalendarMenuModal(context, controller: c);
+                        },
+                        onResetBalance: () {
+                          c.hapticLight();
+                          showResetBalanceDialog(
+                            context,
+                            controller: c,
+                            initialAccount: c.selectedTab,
+                          );
                         },
                         onShareReport: _sharePdfReport,
                         onOpenSettings: () {
@@ -294,6 +303,7 @@ class _TopBalanceHeader extends StatelessWidget {
     required this.controller,
     required this.generatingReport,
     required this.onOpenCalendar,
+    required this.onResetBalance,
     required this.onShareReport,
     required this.onOpenSettings,
   });
@@ -301,6 +311,7 @@ class _TopBalanceHeader extends StatelessWidget {
   final RegisterController controller;
   final bool generatingReport;
   final VoidCallback onOpenCalendar;
+  final VoidCallback onResetBalance;
   final VoidCallback onShareReport;
   final VoidCallback onOpenSettings;
 
@@ -383,7 +394,14 @@ class _TopBalanceHeader extends StatelessWidget {
             ),
           ),
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
+              _HeaderSquareButton(
+                tooltip: 'Reset Balance',
+                icon: Icons.tune_rounded,
+                onTap: onResetBalance,
+              ),
+              const SizedBox(width: 6),
               _HeaderSquareButton(
                 tooltip: 'Calendar Menu',
                 icon: Icons.calendar_month_rounded,

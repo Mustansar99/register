@@ -355,6 +355,52 @@ class RegisterController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Builds a balance adjustment entry without altering past entries.
+  /// Returns null if [newBalance] equals the current balance.
+  LedgerEntry? buildBalanceResetEntry({
+    required AccountType account,
+    required double newBalance,
+    String note = '',
+    DateTime? timestamp,
+  }) {
+    if (account == AccountType.all) return null;
+    final current = balanceFor(account);
+    final delta = newBalance - current;
+    if (delta.abs() < 0.005) return null;
+
+    String fmtPlain(double v) =>
+        v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(2);
+
+    return LedgerEntry(
+      type: delta > 0 ? EntryType.income : EntryType.expense,
+      amount: delta.abs(),
+      account: account,
+      categoryId: 'balance_reset',
+      categoryName:
+          '${account.label}: Changed from ${fmtPlain(current)} to ${fmtPlain(newBalance)}',
+      iconCodePoint: Icons.tune_rounded.codePoint,
+      note: note.trim(),
+      timestamp: timestamp ?? DateTime.now(),
+    );
+  }
+
+  Future<bool> resetAccountBalance({
+    required AccountType account,
+    required double newBalance,
+    String note = '',
+    DateTime? timestamp,
+  }) async {
+    final entry = buildBalanceResetEntry(
+      account: account,
+      newBalance: newBalance,
+      note: note,
+      timestamp: timestamp,
+    );
+    if (entry == null) return false;
+    await addEntry(entry);
+    return true;
+  }
+
   Future<CategoryItem> addCustomCategory({
     required String name,
     required int iconCodePoint,

@@ -140,4 +140,39 @@ void main() {
     controller.setEntryFilter(EntryFilter.all);
     expect(controller.entriesForSelectedDay(AccountType.all).length, 4);
   });
+
+  test('buildBalanceResetEntry creates readable adjustment for decrease and increase', () {
+    final controller = RegisterController();
+    controller.accountBalances = {
+      AccountType.cash: 1980,
+      AccountType.card: 500,
+      AccountType.savings: 0,
+    };
+
+    final decrease = controller.buildBalanceResetEntry(
+      account: AccountType.cash,
+      newBalance: 1900,
+    );
+    expect(decrease, isNotNull);
+    expect(decrease!.type, EntryType.expense);
+    expect(decrease.amount, 80);
+    expect(decrease.categoryId, 'balance_reset');
+    expect(decrease.categoryName, 'Cash: Changed from 1980 to 1900');
+    expect(decrease.isBalanceAdjustment, isTrue);
+
+    final increase = controller.buildBalanceResetEntry(
+      account: AccountType.card,
+      newBalance: 750,
+    );
+    expect(increase, isNotNull);
+    expect(increase!.type, EntryType.income);
+    expect(increase.amount, 250);
+    expect(increase.categoryName, 'Card: Changed from 500 to 750');
+
+    final noChange = controller.buildBalanceResetEntry(
+      account: AccountType.cash,
+      newBalance: 1980,
+    );
+    expect(noChange, isNull);
+  });
 }
