@@ -55,6 +55,7 @@ class RegisterController extends ChangeNotifier {
   bool showDecimals = false;
   bool hapticsEnabled = true;
   bool reminderEnabled = false;
+  bool hasSeenTutorial = true;
   TimeOfDay reminderTime = const TimeOfDay(hour: 21, minute: 0);
   String? lastBackupIso;
 
@@ -109,6 +110,7 @@ class RegisterController extends ChangeNotifier {
     showDecimals = prefs.getBool('show_decimals') ?? false;
     hapticsEnabled = prefs.getBool('haptics_enabled') ?? true;
     reminderEnabled = prefs.getBool('reminder_enabled') ?? false;
+    hasSeenTutorial = prefs.getBool('tutorial_seen') ?? false;
     final remHour = prefs.getInt('reminder_hour') ?? 21;
     final remMin = prefs.getInt('reminder_minute') ?? 0;
     reminderTime = TimeOfDay(hour: remHour, minute: remMin);
@@ -473,6 +475,13 @@ class RegisterController extends ChangeNotifier {
     hapticsEnabled = value;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('haptics_enabled', value);
+    notifyListeners();
+  }
+
+  Future<void> markTutorialSeen() async {
+    hasSeenTutorial = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('tutorial_seen', true);
     notifyListeners();
   }
 

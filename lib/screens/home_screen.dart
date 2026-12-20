@@ -14,6 +14,7 @@ import '../widgets/ink_entry_row.dart';
 import '../widgets/register_decorations.dart';
 import '../widgets/reset_balance_dialog.dart';
 import '../widgets/transfer_sheet.dart';
+import '../widgets/tutorial_dialog.dart';
 import 'category_budgets_screen.dart';
 import 'scratch_book_screen.dart';
 import 'settings_screen.dart';
@@ -29,6 +30,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final PageController _pageController;
   bool _generatingReport = false;
+  bool _tutorialLaunched = false;
 
   @override
   void initState() {
@@ -137,6 +139,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final c = widget.controller;
+    if (!c.isLoading && !c.hasSeenTutorial && !_tutorialLaunched) {
+      _tutorialLaunched = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          showRegisterTutorial(context, controller: c);
+        }
+      });
+    }
     final rc = Theme.of(context).extension<RegisterColors>()!;
     final spec = Theme.of(context).extension<RegisterThemeSpec>()!;
 

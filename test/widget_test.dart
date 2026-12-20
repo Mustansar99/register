@@ -8,6 +8,7 @@ import 'package:register/screens/home_screen.dart';
 import 'package:register/state/register_controller.dart';
 import 'package:register/theme/register_theme.dart';
 import 'package:register/widgets/entry_sheet.dart';
+import 'package:register/widgets/tutorial_dialog.dart';
 
 void main() {
   testWidgets('Register HomeScreen renders balance header, tabs, and 0 balance',
@@ -232,5 +233,48 @@ void main() {
     expect(stats.isOverspent, isFalse);
     expect(stats.daysRemaining, 5); // Wed, Thu, Fri, Sat, Sun
     expect(stats.dailyAllowance, 100);
+  });
+
+  testWidgets('Interactive tutorial renders steps and Skip button closes it',
+      (WidgetTester tester) async {
+    final controller = RegisterController();
+    controller.isLoading = false;
+    controller.hasSeenTutorial = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildRegisterThemeForId(
+          RegisterThemeId.archivalPaper,
+          Brightness.light,
+        ),
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => Center(
+              child: ElevatedButton(
+                onPressed: () =>
+                    showRegisterTutorial(ctx, controller: controller),
+                child: const Text('Open Tutorial'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open Tutorial'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('STEP 1 OF 8'), findsOneWidget);
+    expect(find.text('Your Daily Ledger'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('STEP 2 OF 8'), findsOneWidget);
+
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(find.text('STEP 2 OF 8'), findsNothing);
+    expect(controller.hasSeenTutorial, isTrue);
   });
 }

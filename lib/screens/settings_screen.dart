@@ -5,6 +5,7 @@ import '../services/drive_backup_service.dart';
 import '../services/notification_service.dart';
 import '../state/register_controller.dart';
 import '../theme/register_theme.dart';
+import '../widgets/tutorial_dialog.dart';
 import '../widgets/register_decorations.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -491,6 +492,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ],
                     ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                _SectionTitle(label: 'Help & Guide', color: rc.inkSecondary),
+                Card(
+                  child: ListTile(
+                    leading: Icon(Icons.school_outlined, color: rc.accentBlue),
+                    title: const Text('Replay Tutorial'),
+                    subtitle: const Text(
+                      'Walk through ledger, Scratch Book, Budgets & Widget',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () {
+                      c.hapticLight();
+                      showRegisterTutorial(context, controller: c);
+                    },
                   ),
                 ),
                 const SizedBox(height: 24),
