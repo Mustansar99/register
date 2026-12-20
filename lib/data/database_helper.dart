@@ -3,8 +3,10 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../models/account_type.dart';
+import '../models/category_budget.dart';
 import '../models/category_item.dart';
 import '../models/ledger_entry.dart';
+import '../models/scratch_note.dart';
 
 /// Local-first SQLite persistence for Register.
 class DatabaseHelper {
@@ -12,7 +14,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const _dbName = 'register_ledger.db';
-  static const _dbVersion = 1;
+  static const _dbVersion = 2;
 
   Database? _db;
 
@@ -65,13 +67,40 @@ class DatabaseHelper {
           )
         ''');
 
+        await _createV2Tables(db);
+
         final batch = db.batch();
         for (final cat in defaultCategories) {
           batch.insert('categories', cat.toMap());
         }
         await batch.commit(noResult: true);
       },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await _createV2Tables(db);
+        }
+      },
     );
+  }
+
+  Future<void> _createV2Tables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS scratch_notes (
+        date_key TEXT PRIMARY KEY,
+        content TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS category_budgets (
+        id TEXT PRIMARY KEY,
+        category_id TEXT NOT NULL,
+        category_name TEXT NOT NULL,
+        period TEXT NOT NULL,
+        limit_amount REAL NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
   }
 
   // ---- Entries ----
@@ -200,6 +229,67 @@ class DatabaseHelper {
       'categories': categories,
       'monthly_budgets': budgets,
     });
+  }
+
+  // ---- Scratch Book ----
+
+  Future<List<ScratchNote>> getScratchNotes() async {
+    final db = await database;
+    final rows = await db.query(
+      'scratch_notes',
+      orderBy: 'date_key DESC',
+    );
+    return rows.map(ScratchNote.fromMap).toList();
+  }
+
+  Future<void> upsertScratchNote(String dateKey, String content) async {
+    final db = await database;
+    if (content.trim().isEmpty) {
+      await db.delete(
+        'scratch_notes',
+        where: 'date_key = ?',
+        whereArgs: [dateKey],
+      );
+      return;
+    }
+    await db.insert(
+      'scratch_notes',
+      ScratchNote(
+        dateKey: dateKey,
+        content: content,
+        updatedAt: DateTime.now(),
+      ).toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  // ---- Category Budgets ----
+
+  Future<List<CategoryBudget>> getCategoryBudgets() async {
+    final db = await database;
+    final rows = await db.query(
+      'category_budgets',
+      orderBy: 'created_at ASC',
+    );
+    return rows.map(CategoryBudget.fromMap).toList();
+  }
+
+  Future<void> upsertCategoryBudget(CategoryBudget budget) async {
+    final db = await database;
+    await db.insert(
+      'category_budgets',
+      budget.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteCategoryBudget(String id) async {
+    final db = await database;
+    await db.delete(
+      'category_budgets',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   }
 
   Future<void> importBackupJson(String jsonString) async {

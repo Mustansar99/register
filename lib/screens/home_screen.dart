@@ -14,6 +14,7 @@ import '../widgets/ink_entry_row.dart';
 import '../widgets/register_decorations.dart';
 import '../widgets/reset_balance_dialog.dart';
 import '../widgets/transfer_sheet.dart';
+import 'scratch_book_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -148,6 +149,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         onOpenCalendar: () {
                           c.hapticLight();
                           showCalendarMenuModal(context, controller: c);
+                        },
+                        onOpenScratchBook: () {
+                          c.hapticLight();
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => ScratchBookScreen(controller: c),
+                            ),
+                          );
                         },
                         onResetBalance: () {
                           c.hapticLight();
@@ -303,6 +312,7 @@ class _TopBalanceHeader extends StatelessWidget {
     required this.controller,
     required this.generatingReport,
     required this.onOpenCalendar,
+    required this.onOpenScratchBook,
     required this.onResetBalance,
     required this.onShareReport,
     required this.onOpenSettings,
@@ -311,6 +321,7 @@ class _TopBalanceHeader extends StatelessWidget {
   final RegisterController controller;
   final bool generatingReport;
   final VoidCallback onOpenCalendar;
+  final VoidCallback onOpenScratchBook;
   final VoidCallback onResetBalance;
   final VoidCallback onShareReport;
   final VoidCallback onOpenSettings;
@@ -393,34 +404,41 @@ class _TopBalanceHeader extends StatelessWidget {
               ],
             ),
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _HeaderSquareButton(
-                tooltip: 'Reset Balance',
-                icon: Icons.tune_rounded,
-                onTap: onResetBalance,
-              ),
-              const SizedBox(width: 6),
-              _HeaderSquareButton(
-                tooltip: 'Calendar Menu',
-                icon: Icons.calendar_month_rounded,
-                onTap: onOpenCalendar,
-              ),
-              const SizedBox(width: 6),
-              _HeaderSquareButton(
-                tooltip: 'Share PDF Report',
-                icon: Icons.picture_as_pdf_rounded,
-                isLoading: generatingReport,
-                onTap: onShareReport,
-              ),
-              const SizedBox(width: 6),
-              _HeaderSquareButton(
-                tooltip: 'Settings',
-                icon: Icons.settings_rounded,
-                onTap: onOpenSettings,
-              ),
-            ],
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 162),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              alignment: WrapAlignment.end,
+              children: [
+                _HeaderSquareButton(
+                  tooltip: 'Scratch Book',
+                  icon: Icons.edit_note_rounded,
+                  onTap: onOpenScratchBook,
+                ),
+                _HeaderSquareButton(
+                  tooltip: 'Reset Balance',
+                  icon: Icons.tune_rounded,
+                  onTap: onResetBalance,
+                ),
+                _HeaderSquareButton(
+                  tooltip: 'Calendar Menu',
+                  icon: Icons.calendar_month_rounded,
+                  onTap: onOpenCalendar,
+                ),
+                _HeaderSquareButton(
+                  tooltip: 'Share PDF Report',
+                  icon: Icons.picture_as_pdf_rounded,
+                  isLoading: generatingReport,
+                  onTap: onShareReport,
+                ),
+                _HeaderSquareButton(
+                  tooltip: 'Settings',
+                  icon: Icons.settings_rounded,
+                  onTap: onOpenSettings,
+                ),
+              ],
+            ),
           ),
         ],
       ),
