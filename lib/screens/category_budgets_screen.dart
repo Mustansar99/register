@@ -14,8 +14,13 @@ import '../widgets/register_decorations.dart';
 /// Category Budgets window supporting Weekly (Mon-Sun) and Monthly budgets,
 /// Total/Cash/Card breakdown, remaining/overspent status, and daily allowance.
 class CategoryBudgetsScreen extends StatefulWidget {
-  const CategoryBudgetsScreen({super.key, required this.controller});
+  const CategoryBudgetsScreen({
+    super.key,
+    required this.controller,
+    this.embedded = false,
+  });
   final RegisterController controller;
+  final bool embedded;
 
   @override
   State<CategoryBudgetsScreen> createState() => _CategoryBudgetsScreenState();
@@ -34,12 +39,18 @@ class _CategoryBudgetsScreenState extends State<CategoryBudgetsScreen> {
 
   Future<void> _load() async {
     final now = DateTime.now();
-    final budgets = await _db.getCategoryBudgets();
-    final (wStart, wEnd) = CategoryBudgetStats.periodBounds(BudgetPeriod.weekly, now);
-    final (mStart, mEnd) = CategoryBudgetStats.periodBounds(BudgetPeriod.monthly, now);
-    final minStart = wStart.isBefore(mStart) ? wStart : mStart;
-    final maxEnd = wEnd.isAfter(mEnd) ? wEnd : mEnd;
-    final List<LedgerEntry> entries = await _db.getEntriesInRange(minStart, maxEnd);
+    List<CategoryBudget> budgets = const [];
+    List<LedgerEntry> entries = const [];
+    try {
+      budgets = await _db.getCategoryBudgets();
+      final (wStart, wEnd) =
+          CategoryBudgetStats.periodBounds(BudgetPeriod.weekly, now);
+      final (mStart, mEnd) =
+          CategoryBudgetStats.periodBounds(BudgetPeriod.monthly, now);
+      final minStart = wStart.isBefore(mStart) ? wStart : mStart;
+      final maxEnd = wEnd.isAfter(mEnd) ? wEnd : mEnd;
+      entries = await _db.getEntriesInRange(minStart, maxEnd);
+    } catch (_) {}
 
     final computed = budgets
         .map((b) => CategoryBudgetStats.compute(budget: b, entries: entries, now: now))
@@ -88,6 +99,338 @@ class _CategoryBudgetsScreenState extends State<CategoryBudgetsScreen> {
     final spec = Theme.of(context).extension<RegisterThemeSpec>()!;
     final c = widget.controller;
 
+    final body = RegisterPatternBackground(
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: rc.cardBg,
+              border: Border(
+                bottom: BorderSide(
+                  color: rc.ruledLine,
+                  width: spec.borderWidth,
+                ),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.pie_chart_outline_rounded,
+                    color: rc.accentBlue, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Category Budgets',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: rc.inkPrimary,
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => _openEditor(),
+                  icon: Icon(Icons.add_rounded, color: rc.accentBlue),
+                  label: Text(
+                    'New',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: rc.accentBlue,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _stats.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: TactileLedgerCard(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.pie_chart_outline_rounded,
+                                    size: 40,
+                                    color: rc.accentBlue,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    'No Category Budgets Yet',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: rc.inkPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Track Weekly (Mon–Sun) or Monthly limits per category with clear spent totals and daily allowance.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: rc.inkSecondary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  FilledButton.icon(
+                                    onPressed: () => _openEditor(),
+                                    icon: const Icon(Icons.add_rounded),
+                                    label: const Text('Create Budget'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 32),
+                        itemCount: _stats.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
+                        itemBuilder: (context, idx) {
+                          final s = _stats[idx];
+                          final b = s.budget;
+                          final cat = _findCategory(b.categoryId);
+                          final ratio = b.limitAmount > 0
+                              ? (s.totalSpent / b.limitAmount).clamp(0.0, 1.0)
+                              : 0.0;
+                          final periodRange = b.period == BudgetPeriod.weekly
+                              ? '${DateFormat('MMM d').format(s.periodStart)} – ${DateFormat('MMM d').format(s.periodEndExclusive.subtract(const Duration(days: 1)))}'
+                              : DateFormat('MMMM yyyy').format(s.periodStart);
+
+                          return TactileLedgerCard(
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 36,
+                                        height: 36,
+                                        decoration: BoxDecoration(
+                                          color: rc.accentBlue
+                                              .withValues(alpha: 0.12),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Icon(
+                                          cat?.icon ?? Icons.category_rounded,
+                                          size: 19,
+                                          color: rc.accentBlue,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              b.categoryName,
+                                              style: TextStyle(
+                                                fontSize: 15.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: rc.inkPrimary,
+                                              ),
+                                            ),
+                                            Text(
+                                              '${b.period.label} · $periodRange',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: rc.inkSecondary,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      IconButton(
+                                        onPressed: () =>
+                                            _openEditor(existing: b),
+                                        icon: Icon(
+                                          Icons.edit_outlined,
+                                          size: 18,
+                                          color: rc.inkSecondary,
+                                        ),
+                                        tooltip: 'Edit',
+                                      ),
+                                      IconButton(
+                                        onPressed: () => _deleteBudget(b),
+                                        icon: Icon(
+                                          Icons.delete_outline_rounded,
+                                          size: 18,
+                                          color: rc.expenseRed,
+                                        ),
+                                        tooltip: 'Delete',
+                                      ),
+                                    ],
+                                  ),
+                                  if (s.isOverspent) ...[
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: rc.expenseRed
+                                            .withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: rc.expenseRed
+                                              .withValues(alpha: 0.5),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        'Out of budget for ${b.categoryName}',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: rc.expenseRed,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 10),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: LinearProgressIndicator(
+                                      value: ratio,
+                                      minHeight: 8,
+                                      backgroundColor: rc.tabBarBg,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        s.isOverspent
+                                            ? rc.expenseRed
+                                            : (ratio > 0.8
+                                                ? rc.transferAmber
+                                                : rc.incomeGreen),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        'Spent: ${c.formatAmount(s.totalSpent)}',
+                                        style: TextStyle(
+                                          fontFamily: 'monospace',
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w800,
+                                          color: s.isOverspent
+                                              ? rc.expenseRed
+                                              : rc.inkPrimary,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Limit: ${c.formatAmount(b.limitAmount)}',
+                                        style: TextStyle(
+                                          fontFamily: 'monospace',
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                          color: rc.inkSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: rc.tabBarBg,
+                                      borderRadius: BorderRadius.circular(
+                                          spec.buttonRadius),
+                                      border: Border.all(color: rc.ruledLine),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              s.isOverspent
+                                                  ? 'OVERSPENT BY'
+                                                  : 'REMAINING',
+                                              style: TextStyle(
+                                                fontFamily: 'monospace',
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: s.isOverspent
+                                                    ? rc.expenseRed
+                                                    : rc.inkSecondary,
+                                              ),
+                                            ),
+                                            Text(
+                                              c.formatAmount(
+                                                  s.remaining.abs()),
+                                              style: TextStyle(
+                                                fontFamily: 'monospace',
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: s.isOverspent
+                                                    ? rc.expenseRed
+                                                    : rc.incomeGreen,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.end,
+                                          children: [
+                                            Text(
+                                              'DAILY ALLOWANCE (${s.daysRemaining}d left)',
+                                              style: TextStyle(
+                                                fontFamily: 'monospace',
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: rc.inkSecondary,
+                                              ),
+                                            ),
+                                            Text(
+                                              '${c.formatAmount(s.dailyAllowance)} / day',
+                                              style: TextStyle(
+                                                fontFamily: 'monospace',
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: s.isOverspent
+                                                    ? rc.expenseRed
+                                                    : rc.accentBlue,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
+    );
+
+    if (widget.embedded) return body;
+
     return Scaffold(
       backgroundColor: rc.paperBg,
       appBar: AppBar(
@@ -98,269 +441,8 @@ class _CategoryBudgetsScreenState extends State<CategoryBudgetsScreen> {
           'Category Budgets',
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
         ),
-        actions: [
-          TextButton.icon(
-            onPressed: () => _openEditor(),
-            icon: Icon(Icons.add_rounded, color: rc.accentBlue),
-            label: Text(
-              'New',
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                color: rc.accentBlue,
-              ),
-            ),
-          ),
-        ],
       ),
-      body: RegisterPatternBackground(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _stats.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: TactileLedgerCard(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.pie_chart_outline_rounded,
-                                size: 40,
-                                color: rc.accentBlue,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'No Category Budgets Yet',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: rc.inkPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Track Weekly (Mon–Sun) or Monthly limits per category with Cash, Card, and daily allowance breakdowns.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: rc.inkSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              FilledButton.icon(
-                                onPressed: () => _openEditor(),
-                                icon: const Icon(Icons.add_rounded),
-                                label: const Text('Create Budget'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 32),
-                    itemCount: _stats.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, idx) {
-                      final s = _stats[idx];
-                      final b = s.budget;
-                      final cat = _findCategory(b.categoryId);
-                      final ratio = b.limitAmount > 0
-                          ? (s.totalSpent / b.limitAmount).clamp(0.0, 1.0)
-                          : 0.0;
-                      final periodRange = b.period == BudgetPeriod.weekly
-                          ? '${DateFormat('MMM d').format(s.periodStart)} – ${DateFormat('MMM d').format(s.periodEndExclusive.subtract(const Duration(days: 1)))}'
-                          : DateFormat('MMMM yyyy').format(s.periodStart);
-
-                      return TactileLedgerCard(
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 36,
-                                    height: 36,
-                                    decoration: BoxDecoration(
-                                      color: rc.accentBlue.withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Icon(
-                                      cat?.icon ?? Icons.category_rounded,
-                                      size: 19,
-                                      color: rc.accentBlue,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          b.categoryName,
-                                          style: TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w800,
-                                            color: rc.inkPrimary,
-                                          ),
-                                        ),
-                                        Text(
-                                          '${b.period.label} · $periodRange',
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            color: rc.inkSecondary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  IconButton(
-                                    onPressed: () => _openEditor(existing: b),
-                                    icon: Icon(
-                                      Icons.edit_outlined,
-                                      size: 18,
-                                      color: rc.inkSecondary,
-                                    ),
-                                    tooltip: 'Edit',
-                                  ),
-                                  IconButton(
-                                    onPressed: () => _deleteBudget(b),
-                                    icon: Icon(
-                                      Icons.delete_outline_rounded,
-                                      size: 18,
-                                      color: rc.expenseRed,
-                                    ),
-                                    tooltip: 'Delete',
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(999),
-                                child: LinearProgressIndicator(
-                                  value: ratio,
-                                  minHeight: 8,
-                                  backgroundColor: rc.tabBarBg,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    s.isOverspent
-                                        ? rc.expenseRed
-                                        : (ratio > 0.8
-                                            ? rc.transferAmber
-                                            : rc.incomeGreen),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              // Total / Cash / Card row
-                              Row(
-                                children: [
-                                  _MetricCell(
-                                    label: 'TOTAL',
-                                    value: c.formatAmount(s.totalSpent),
-                                    color: rc.inkPrimary,
-                                  ),
-                                  _MetricCell(
-                                    label: 'CASH',
-                                    value: c.formatAmount(s.cashSpent),
-                                    color: rc.inkSecondary,
-                                  ),
-                                  _MetricCell(
-                                    label: 'CARD',
-                                    value: c.formatAmount(s.cardSpent),
-                                    color: rc.inkSecondary,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: rc.tabBarBg,
-                                  borderRadius:
-                                      BorderRadius.circular(spec.buttonRadius),
-                                  border: Border.all(color: rc.ruledLine),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          s.isOverspent
-                                              ? 'OVERSPENT'
-                                              : 'REMAINING',
-                                          style: TextStyle(
-                                            fontFamily: 'monospace',
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: s.isOverspent
-                                                ? rc.expenseRed
-                                                : rc.inkSecondary,
-                                          ),
-                                        ),
-                                        Text(
-                                          s.isOverspent
-                                              ? c.formatAmount(s.remaining.abs())
-                                              : '${c.formatAmount(s.remaining)} / ${c.formatAmount(b.limitAmount)}',
-                                          style: TextStyle(
-                                            fontFamily: 'monospace',
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w800,
-                                            color: s.isOverspent
-                                                ? rc.expenseRed
-                                                : rc.incomeGreen,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        Text(
-                                          'DAILY ALLOWANCE (${s.daysRemaining}d left)',
-                                          style: TextStyle(
-                                            fontFamily: 'monospace',
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: rc.inkSecondary,
-                                          ),
-                                        ),
-                                        Text(
-                                          '${c.formatAmount(s.dailyAllowance)} / day',
-                                          style: TextStyle(
-                                            fontFamily: 'monospace',
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w800,
-                                            color: s.isOverspent
-                                                ? rc.expenseRed
-                                                : rc.accentBlue,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-      ),
+      body: body,
     );
   }
 }

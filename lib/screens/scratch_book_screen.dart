@@ -4,15 +4,115 @@ import 'package:intl/intl.dart';
 
 import '../data/database_helper.dart';
 import '../models/scratch_note.dart';
+import '../services/widget_sync_service.dart';
 import '../state/register_controller.dart';
 import '../theme/register_theme.dart';
 import '../widgets/register_decorations.dart';
 
+/// TextEditingController that renders `# ` as H1 and `## ` as H2 with real
+/// visual size and definition while keeping 1:1 character offsets for editing.
+class RichScratchController extends TextEditingController {
+  RichScratchController({super.text});
+
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
+    final rc = Theme.of(context).extension<RegisterColors>();
+    final baseStyle = style ?? const TextStyle(fontSize: 14.5, height: 1.5);
+    final ink = rc?.inkPrimary ?? baseStyle.color ?? Colors.black;
+    final accent = rc?.accentBlue ?? Colors.blue;
+    final muted = rc?.inkSecondary ?? Colors.grey;
+
+    final lines = text.split('\n');
+    final children = <InlineSpan>[];
+
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      final suffix = i < lines.length - 1 ? '\n' : '';
+
+      if (line.startsWith('## ')) {
+        children.add(TextSpan(
+          text: '## ',
+          style: baseStyle.copyWith(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: accent.withValues(alpha: 0.45),
+          ),
+        ));
+        children.add(TextSpan(
+          text: '${line.substring(3)}$suffix',
+          style: baseStyle.copyWith(
+            fontSize: 17.5,
+            fontWeight: FontWeight.w800,
+            height: 1.35,
+            color: accent,
+          ),
+        ));
+      } else if (line.startsWith('# ')) {
+        children.add(TextSpan(
+          text: '# ',
+          style: baseStyle.copyWith(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: accent.withValues(alpha: 0.45),
+          ),
+        ));
+        children.add(TextSpan(
+          text: '${line.substring(2)}$suffix',
+          style: baseStyle.copyWith(
+            fontSize: 22,
+            fontWeight: FontWeight.w900,
+            height: 1.3,
+            letterSpacing: -0.3,
+            color: ink,
+          ),
+        ));
+      } else if (line.startsWith('• ')) {
+        children.add(TextSpan(
+          text: '• ',
+          style: baseStyle.copyWith(
+            fontWeight: FontWeight.w900,
+            color: accent,
+          ),
+        ));
+        children.add(TextSpan(
+          text: '${line.substring(2)}$suffix',
+          style: baseStyle.copyWith(color: ink),
+        ));
+      } else if (line.startsWith('────────')) {
+        children.add(TextSpan(
+          text: '$line$suffix',
+          style: baseStyle.copyWith(
+            color: muted.withValues(alpha: 0.6),
+            letterSpacing: 1.5,
+          ),
+        ));
+      } else {
+        children.add(TextSpan(
+          text: '$line$suffix',
+          style: baseStyle.copyWith(color: ink),
+        ));
+      }
+    }
+
+    return TextSpan(style: baseStyle, children: children);
+  }
+}
+
 /// Daily notebook screen with Separate (daily boxes) and Combine (continuous) modes
-/// plus a quick formatting toolbar.
+/// plus H1, H2, Smart Bullet, and Divider formatting bar.
 class ScratchBookScreen extends StatefulWidget {
-  const ScratchBookScreen({super.key, required this.controller});
+  const ScratchBookScreen({
+    super.key,
+    required this.controller,
+    this.embedded = false,
+  });
+
   final RegisterController controller;
+  final bool embedded;
 
   @override
   State<ScratchBookScreen> createState() => _ScratchBookScreenState();
@@ -23,15 +123,17 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
 
   bool _loading = true;
   bool _combined = false;
+  bool _bulletMode = false;
 
-  /// Ordered newest-first list of dateKeys currently shown in Separate mode.
   List<String> _dateKeys = [];
-  final Map<String, TextEditingController> _dayControllers = {};
+  final Map<String, RichScratchController> _dayControllers = {};
   final Map<String, FocusNode> _dayFocusNodes = {};
+  final Map<String, String> _lastTexts = {};
   String? _activeDateKey;
 
-  final TextEditingController _combinedController = TextEditingController();
+  final RichScratchController _combinedController = RichScratchController();
   final FocusNode _combinedFocusNode = FocusNode();
+  String _lastCombinedText = '';
 
   Timer? _saveDebounce;
 
@@ -56,7 +158,10 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
   }
 
   Future<void> _loadNotes() async {
-    final notes = await _db.getScratchNotes();
+    List<ScratchNote> notes = const [];
+    try {
+      notes = await _db.getScratchNotes();
+    } catch (_) {}
     final todayKey = ScratchNote.keyForDate(DateTime.now());
 
     final keys = <String>[todayKey];
@@ -77,13 +182,15 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
     });
   }
 
-  TextEditingController _ensureDayController(String key, String initial) {
+  RichScratchController _ensureDayController(String key, String initial) {
     if (_dayControllers.containsKey(key)) return _dayControllers[key]!;
-    final ctrl = TextEditingController(text: initial);
+    final ctrl = RichScratchController(text: initial);
+    _lastTexts[key] = initial;
     final node = FocusNode();
     node.addListener(() {
       if (node.hasFocus) {
         _activeDateKey = key;
+        _syncBulletModeFromCursor(ctrl);
       }
     });
     _dayControllers[key] = ctrl;
@@ -91,11 +198,90 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
     return ctrl;
   }
 
+  void _syncBulletModeFromCursor(TextEditingController ctrl) {
+    final text = ctrl.text;
+    final sel = ctrl.selection;
+    if (!sel.isValid) return;
+    final cursor = sel.baseOffset.clamp(0, text.length);
+    final lineStart = cursor == 0 ? 0 : text.lastIndexOf('\n', cursor - 1) + 1;
+    final lineEndIdx = text.indexOf('\n', cursor);
+    final lineEnd = lineEndIdx == -1 ? text.length : lineEndIdx;
+    final line = text.substring(lineStart, lineEnd);
+    final onBullet = line.startsWith('• ');
+    if (onBullet != _bulletMode && mounted) {
+      setState(() => _bulletMode = onBullet);
+    }
+  }
+
+  void _handleTextChanged(
+    RichScratchController ctrl,
+    String newText,
+    String prevText, {
+    String? dayKey,
+  }) {
+    final sel = ctrl.selection;
+    final cursor = sel.isValid ? sel.baseOffset.clamp(0, newText.length) : newText.length;
+
+    // Auto-continue bullet on Enter
+    if (newText.length == prevText.length + 1 &&
+        cursor > 0 &&
+        newText[cursor - 1] == '\n') {
+      final prevLineEnd = cursor - 1;
+      final prevLineStart =
+          prevLineEnd == 0 ? 0 : newText.lastIndexOf('\n', prevLineEnd - 1) + 1;
+      final prevLine = newText.substring(prevLineStart, prevLineEnd);
+      if (prevLine.startsWith('• ')) {
+        final contentAfterBullet = prevLine.substring(2).trim();
+        if (contentAfterBullet.isEmpty) {
+          // Pressed Enter on empty bullet -> exit bullet mode and clear empty bullet
+          final updated = newText.replaceRange(prevLineStart, cursor, '');
+          ctrl.value = TextEditingValue(
+            text: updated,
+            selection: TextSelection.collapsed(offset: prevLineStart),
+          );
+          if (_bulletMode && mounted) setState(() => _bulletMode = false);
+        } else {
+          final updated = newText.replaceRange(cursor, cursor, '• ');
+          ctrl.value = TextEditingValue(
+            text: updated,
+            selection: TextSelection.collapsed(offset: cursor + 2),
+          );
+          if (!_bulletMode && mounted) setState(() => _bulletMode = true);
+        }
+      }
+    } else if (newText.length < prevText.length) {
+      // Backspace / remove pressed: if bullet prefix was deleted, exit bullet mode
+      final lineStart = cursor == 0 ? 0 : newText.lastIndexOf('\n', cursor - 1) + 1;
+      final lineEndIdx = newText.indexOf('\n', cursor);
+      final lineEnd = lineEndIdx == -1 ? newText.length : lineEndIdx;
+      final line = newText.substring(lineStart, lineEnd);
+      if (!line.startsWith('• ') && _bulletMode) {
+        setState(() => _bulletMode = false);
+      }
+    }
+
+    if (dayKey != null) {
+      _lastTexts[dayKey] = ctrl.text;
+      _scheduleSaveDay(dayKey);
+    } else {
+      _lastCombinedText = ctrl.text;
+      _persistCombinedDebounced();
+    }
+  }
+
   void _scheduleSaveDay(String dateKey) {
     _saveDebounce?.cancel();
-    _saveDebounce = Timer(const Duration(milliseconds: 350), () {
+    _saveDebounce = Timer(const Duration(milliseconds: 350), () async {
       final text = _dayControllers[dateKey]?.text ?? '';
-      _db.upsertScratchNote(dateKey, text);
+      await _db.upsertScratchNote(dateKey, text);
+      await WidgetSyncService.instance.sync(widget.controller);
+    });
+  }
+
+  void _persistCombinedDebounced() {
+    _saveDebounce?.cancel();
+    _saveDebounce = Timer(const Duration(milliseconds: 400), () {
+      _splitCombinedBack();
     });
   }
 
@@ -112,7 +298,6 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
     return key == todayKey ? 'Today · $label' : label;
   }
 
-  /// Combines all daily boxes into one continuous document with parseable headers.
   String _buildCombinedText() {
     final buf = StringBuffer();
     for (var i = 0; i < _dateKeys.length; i++) {
@@ -125,16 +310,18 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
     return buf.toString();
   }
 
-  /// Splits combined text back into per-day controllers and persists them.
   Future<void> _splitCombinedBack() async {
     final text = _combinedController.text;
-    final headerRegex = RegExp(r'^=== (\d{4}-\d{2}-\d{2})[^\n]*===\s*$',
-        multiLine: true);
+    final headerRegex = RegExp(
+      r'^=== (\d{4}-\d{2}-\d{2})[^\n]*===\s*$',
+      multiLine: true,
+    );
     final matches = headerRegex.allMatches(text).toList();
 
     if (matches.isEmpty) {
       final todayKey = ScratchNote.keyForDate(DateTime.now());
       _ensureDayController(todayKey, text).text = text;
+      _lastTexts[todayKey] = text;
       await _db.upsertScratchNote(todayKey, text);
       return;
     }
@@ -142,8 +329,7 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
     for (var i = 0; i < matches.length; i++) {
       final key = matches[i].group(1)!;
       final start = matches[i].end;
-      final end =
-          (i + 1 < matches.length) ? matches[i + 1].start : text.length;
+      final end = (i + 1 < matches.length) ? matches[i + 1].start : text.length;
       final body = text
           .substring(start, end)
           .replaceFirst(RegExp(r'^\r?\n'), '')
@@ -152,6 +338,7 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
         _dateKeys.add(key);
       }
       _ensureDayController(key, body).text = body;
+      _lastTexts[key] = body;
       await _db.upsertScratchNote(key, body);
     }
     _dateKeys.sort((a, b) => b.compareTo(a));
@@ -160,7 +347,9 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
   Future<void> _toggleCombine() async {
     widget.controller.hapticSelection();
     if (!_combined) {
-      _combinedController.text = _buildCombinedText();
+      final combined = _buildCombinedText();
+      _combinedController.text = combined;
+      _lastCombinedText = combined;
       setState(() => _combined = true);
     } else {
       await _splitCombinedBack();
@@ -194,7 +383,7 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
     _dayFocusNodes[key]?.requestFocus();
   }
 
-  TextEditingController? get _focusedController {
+  RichScratchController? get _focusedController {
     if (_combined) return _combinedController;
     if (_activeDateKey != null && _dayControllers.containsKey(_activeDateKey)) {
       return _dayControllers[_activeDateKey];
@@ -203,7 +392,7 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
     return null;
   }
 
-  void _applyLinePrefix(String prefix) {
+  void _applyHeading(String prefix) {
     final ctrl = _focusedController;
     if (ctrl == null) return;
     widget.controller.hapticLight();
@@ -211,7 +400,6 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
     final text = ctrl.text;
     final sel = ctrl.selection;
     final cursor = sel.isValid ? sel.baseOffset.clamp(0, text.length) : text.length;
-
     final lineStart = cursor == 0 ? 0 : text.lastIndexOf('\n', cursor - 1) + 1;
     final lineEndIdx = text.indexOf('\n', cursor);
     final lineEnd = lineEndIdx == -1 ? text.length : lineEndIdx;
@@ -222,9 +410,12 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
     if (line.startsWith(prefix)) {
       newLine = line.substring(prefix.length);
       delta = -prefix.length;
-    } else if (prefix == '☐ ' && line.startsWith('☑ ')) {
-      newLine = '☐ ${line.substring(2)}';
-      delta = 0;
+    } else if (prefix == '# ' && line.startsWith('## ')) {
+      newLine = '# ${line.substring(3)}';
+      delta = -1;
+    } else if (prefix == '## ' && line.startsWith('# ')) {
+      newLine = '## ${line.substring(2)}';
+      delta = 1;
     } else {
       newLine = '$prefix$line';
       delta = prefix.length;
@@ -240,7 +431,7 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
     _persistFocused();
   }
 
-  void _toggleCheckboxOnLine() {
+  void _toggleBullet() {
     final ctrl = _focusedController;
     if (ctrl == null) return;
     widget.controller.hapticLight();
@@ -254,49 +445,26 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
     final line = text.substring(lineStart, lineEnd);
 
     String newLine;
-    if (line.startsWith('☐ ')) {
-      newLine = '☑ ${line.substring(2)}';
-    } else if (line.startsWith('☑ ')) {
-      newLine = '☐ ${line.substring(2)}';
+    int delta;
+    bool nowBullet;
+    if (line.startsWith('• ')) {
+      newLine = line.substring(2);
+      delta = -2;
+      nowBullet = false;
     } else {
-      newLine = '☐ $line';
+      newLine = '• $line';
+      delta = 2;
+      nowBullet = true;
     }
 
     final updated = text.replaceRange(lineStart, lineEnd, newLine);
     ctrl.value = TextEditingValue(
       text: updated,
       selection: TextSelection.collapsed(
-        offset: (lineStart + newLine.length).clamp(0, updated.length),
+        offset: (cursor + delta).clamp(0, updated.length),
       ),
     );
-    _persistFocused();
-  }
-
-  void _wrapBold() {
-    final ctrl = _focusedController;
-    if (ctrl == null) return;
-    widget.controller.hapticLight();
-
-    final text = ctrl.text;
-    final sel = ctrl.selection;
-    if (!sel.isValid) {
-      ctrl.text = '$text**bold**';
-      ctrl.selection = TextSelection.collapsed(offset: ctrl.text.length - 2);
-    } else if (sel.isCollapsed) {
-      final pos = sel.baseOffset;
-      final updated = text.replaceRange(pos, pos, '****');
-      ctrl.value = TextEditingValue(
-        text: updated,
-        selection: TextSelection.collapsed(offset: pos + 2),
-      );
-    } else {
-      final selected = text.substring(sel.start, sel.end);
-      final updated = text.replaceRange(sel.start, sel.end, '**$selected**');
-      ctrl.value = TextEditingValue(
-        text: updated,
-        selection: TextSelection.collapsed(offset: sel.end + 4),
-      );
-    }
+    setState(() => _bulletMode = nowBullet);
     _persistFocused();
   }
 
@@ -320,11 +488,10 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
 
   void _persistFocused() {
     if (_combined) {
-      _saveDebounce?.cancel();
-      _saveDebounce = Timer(const Duration(milliseconds: 400), () {
-        _splitCombinedBack();
-      });
+      _lastCombinedText = _combinedController.text;
+      _persistCombinedDebounced();
     } else if (_activeDateKey != null) {
+      _lastTexts[_activeDateKey!] = _dayControllers[_activeDateKey!]!.text;
       _scheduleSaveDay(_activeDateKey!);
     }
   }
@@ -334,249 +501,273 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
     final rc = Theme.of(context).extension<RegisterColors>()!;
     final spec = Theme.of(context).extension<RegisterThemeSpec>()!;
 
-    return WillPopScope(
-      onWillPop: () async {
-        if (_combined) {
-          await _splitCombinedBack();
-        } else {
-          for (final key in _dateKeys) {
-            await _db.upsertScratchNote(key, _dayControllers[key]?.text ?? '');
-          }
-        }
-        return true;
-      },
-      child: Scaffold(
-        backgroundColor: rc.paperBg,
-        appBar: AppBar(
-          backgroundColor: rc.tabBarBg,
-          foregroundColor: rc.inkPrimary,
-          elevation: 0,
-          title: const Text(
-            'Scratch Book',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-          ),
-          actions: [
-            TextButton.icon(
-              onPressed: _toggleCombine,
-              icon: Icon(
-                _combined
-                    ? Icons.view_agenda_outlined
-                    : Icons.view_stream_rounded,
-                size: 18,
-                color: rc.accentBlue,
-              ),
-              label: Text(
-                _combined ? 'Separate' : 'Combine',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: rc.accentBlue,
-                ),
-              ),
-            ),
-            IconButton(
-              onPressed: _addDayBox,
-              tooltip: 'Add Day',
-              icon: const Icon(Icons.calendar_today_rounded, size: 19),
-            ),
-          ],
-        ),
-        body: RegisterPatternBackground(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : Column(
-                  children: [
-                    Expanded(
-                      child: _combined
-                          ? Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: TactileLedgerCard(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: TextField(
-                                    controller: _combinedController,
-                                    focusNode: _combinedFocusNode,
-                                    maxLines: null,
-                                    expands: true,
-                                    textAlignVertical: TextAlignVertical.top,
-                                    onChanged: (_) => _persistFocused(),
-                                    style: TextStyle(
-                                      fontSize: 14.5,
-                                      height: 1.5,
-                                      color: rc.inkPrimary,
-                                    ),
-                                    decoration: InputDecoration(
-                                      border: InputBorder.none,
-                                      hintText: 'Write your notes...',
-                                      hintStyle: TextStyle(
-                                        color: rc.inkSecondary
-                                            .withValues(alpha: 0.5),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            )
-                          : ListView.separated(
-                              padding: const EdgeInsets.all(14),
-                              itemCount: _dateKeys.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 12),
-                              itemBuilder: (context, idx) {
-                                final key = _dateKeys[idx];
-                                final ctrl = _dayControllers[key]!;
-                                final node = _dayFocusNodes[key]!;
-                                return TactileLedgerCard(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 9,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: rc.tabBarBg,
-                                          border: Border(
-                                            bottom: BorderSide(
-                                              color: rc.ruledLine,
-                                              width: spec.borderWidth,
-                                            ),
-                                          ),
-                                        ),
-                                        child: Text(
-                                          _formatHeaderForKey(key),
-                                          style: TextStyle(
-                                            fontFamily: 'monospace',
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w800,
-                                            color: rc.accentBlue,
-                                          ),
-                                        ),
-                                      ),
-                                      Padding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                            14, 10, 14, 12),
-                                        child: TextField(
-                                          controller: ctrl,
-                                          focusNode: node,
-                                          minLines: 4,
-                                          maxLines: null,
-                                          textCapitalization:
-                                              TextCapitalization.sentences,
-                                          onChanged: (_) =>
-                                              _scheduleSaveDay(key),
-                                          style: TextStyle(
-                                            fontSize: 14.5,
-                                            height: 1.5,
-                                            color: rc.inkPrimary,
-                                          ),
-                                          decoration: InputDecoration(
-                                            border: InputBorder.none,
-                                            isDense: true,
-                                            hintText:
-                                                'Jot down quick notes, reminders, or lists...',
-                                            hintStyle: TextStyle(
-                                              color: rc.inkSecondary
-                                                  .withValues(alpha: 0.5),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
-                    ),
-                    // Formatting bar
-                    Container(
-                      padding: EdgeInsets.fromLTRB(
-                        10,
-                        8,
-                        10,
-                        MediaQuery.of(context).padding.bottom + 8,
+    final content = RegisterPatternBackground(
+      child: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                // Compact Scratch Book action bar
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: rc.cardBg,
+                    border: Border(
+                      bottom: BorderSide(
+                        color: rc.ruledLine,
+                        width: spec.borderWidth,
                       ),
-                      decoration: BoxDecoration(
-                        color: rc.tabBarBg,
-                        border: Border(
-                          top: BorderSide(
-                            color: spec.borderColor,
-                            width: spec.borderWidth,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.edit_note_rounded, color: rc.accentBlue, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Scratch Book',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: rc.inkPrimary,
                           ),
                         ),
                       ),
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _FormatBtn(
-                              label: 'H1',
-                              onTap: () => _applyLinePrefix('# '),
-                            ),
-                            _FormatBtn(
-                              label: 'H2',
-                              onTap: () => _applyLinePrefix('## '),
-                            ),
-                            _FormatBtn(
-                              label: '• Bullet',
-                              onTap: () => _applyLinePrefix('• '),
-                            ),
-                            _FormatBtn(
-                              label: '☐ Task',
-                              onTap: () => _applyLinePrefix('☐ '),
-                            ),
-                            _FormatBtn(
-                              label: '☑ Toggle',
-                              onTap: _toggleCheckboxOnLine,
-                            ),
-                            _FormatBtn(
-                              label: 'Bold',
-                              onTap: _wrapBold,
-                            ),
-                            _FormatBtn(
-                              label: '— Line',
-                              onTap: _insertDivider,
-                            ),
-                          ],
+                      TextButton.icon(
+                        onPressed: _toggleCombine,
+                        icon: Icon(
+                          _combined
+                              ? Icons.view_agenda_outlined
+                              : Icons.view_stream_rounded,
+                          size: 17,
+                          color: rc.accentBlue,
+                        ),
+                        label: Text(
+                          _combined ? 'Separate' : 'Combine',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: rc.accentBlue,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                      IconButton(
+                        onPressed: _addDayBox,
+                        tooltip: 'Add Day',
+                        icon: Icon(
+                          Icons.calendar_today_rounded,
+                          size: 18,
+                          color: rc.inkPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                Expanded(
+                  child: _combined
+                      ? Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: TactileLedgerCard(
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: TextField(
+                                controller: _combinedController,
+                                focusNode: _combinedFocusNode,
+                                maxLines: null,
+                                expands: true,
+                                textAlignVertical: TextAlignVertical.top,
+                                onChanged: (val) => _handleTextChanged(
+                                  _combinedController,
+                                  val,
+                                  _lastCombinedText,
+                                ),
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  height: 1.5,
+                                  color: rc.inkPrimary,
+                                ),
+                                decoration: InputDecoration(
+                                  border: InputBorder.none,
+                                  hintText: 'Write your notes...',
+                                  hintStyle: TextStyle(
+                                    color: rc.inkSecondary.withValues(alpha: 0.5),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.all(14),
+                          itemCount: _dateKeys.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 12),
+                          itemBuilder: (context, idx) {
+                            final key = _dateKeys[idx];
+                            final ctrl = _dayControllers[key]!;
+                            final node = _dayFocusNodes[key]!;
+                            return TactileLedgerCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 9,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: rc.tabBarBg,
+                                      border: Border(
+                                        bottom: BorderSide(
+                                          color: rc.ruledLine,
+                                          width: spec.borderWidth,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _formatHeaderForKey(key),
+                                      style: TextStyle(
+                                        fontFamily: 'monospace',
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        color: rc.accentBlue,
+                                      ),
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                        14, 10, 14, 12),
+                                    child: TextField(
+                                      controller: ctrl,
+                                      focusNode: node,
+                                      minLines: 4,
+                                      maxLines: null,
+                                      textCapitalization:
+                                          TextCapitalization.sentences,
+                                      onChanged: (val) => _handleTextChanged(
+                                        ctrl,
+                                        val,
+                                        _lastTexts[key] ?? '',
+                                        dayKey: key,
+                                      ),
+                                      style: TextStyle(
+                                        fontSize: 14.5,
+                                        height: 1.5,
+                                        color: rc.inkPrimary,
+                                      ),
+                                      decoration: InputDecoration(
+                                        border: InputBorder.none,
+                                        isDense: true,
+                                        hintText:
+                                            'Jot down quick notes, headings, or lists...',
+                                        hintStyle: TextStyle(
+                                          color: rc.inkSecondary
+                                              .withValues(alpha: 0.5),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+                // Clean Formatting Bar: H1, H2, Bullet (active highlight), Line
+                Container(
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    8,
+                    12,
+                    MediaQuery.of(context).padding.bottom + 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: rc.tabBarBg,
+                    border: Border(
+                      top: BorderSide(
+                        color: spec.borderColor,
+                        width: spec.borderWidth,
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      _FormatBtn(
+                        label: 'H1',
+                        onTap: () => _applyHeading('# '),
+                      ),
+                      _FormatBtn(
+                        label: 'H2',
+                        onTap: () => _applyHeading('## '),
+                      ),
+                      _FormatBtn(
+                        label: '• Bullet',
+                        active: _bulletMode,
+                        onTap: _toggleBullet,
+                      ),
+                      _FormatBtn(
+                        label: '— Line',
+                        onTap: _insertDivider,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+    );
+
+    if (widget.embedded) return content;
+
+    return Scaffold(
+      backgroundColor: rc.paperBg,
+      appBar: AppBar(
+        backgroundColor: rc.tabBarBg,
+        foregroundColor: rc.inkPrimary,
+        elevation: 0,
+        title: const Text(
+          'Scratch Book',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
         ),
       ),
+      body: content,
     );
   }
 }
 
 class _FormatBtn extends StatelessWidget {
-  const _FormatBtn({required this.label, required this.onTap});
+  const _FormatBtn({
+    required this.label,
+    required this.onTap,
+    this.active = false,
+  });
+
   final String label;
   final VoidCallback onTap;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
     final rc = Theme.of(context).extension<RegisterColors>()!;
     final spec = Theme.of(context).extension<RegisterThemeSpec>()!;
     return Padding(
-      padding: const EdgeInsets.only(right: 6),
+      padding: const EdgeInsets.only(right: 8),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(spec.buttonRadius),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
           decoration: BoxDecoration(
-            color: rc.cardBg,
+            color: active ? rc.accentBlue : rc.cardBg,
             borderRadius: BorderRadius.circular(spec.buttonRadius),
-            border: Border.all(color: rc.ruledLine, width: spec.borderWidth),
+            border: Border.all(
+              color: active ? rc.accentBlue : rc.ruledLine,
+              width: spec.borderWidth,
+            ),
           ),
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: rc.inkPrimary,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              color: active ? Colors.white : rc.inkPrimary,
             ),
           ),
         ),

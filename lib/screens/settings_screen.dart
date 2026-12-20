@@ -9,8 +9,15 @@ import '../widgets/tutorial_dialog.dart';
 import '../widgets/register_decorations.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.controller});
+  const SettingsScreen({
+    super.key,
+    required this.controller,
+    this.embedded = false,
+    this.onReplayTutorial,
+  });
   final RegisterController controller;
+  final bool embedded;
+  final VoidCallback? onReplayTutorial;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -147,18 +154,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         final c = widget.controller;
         final user = DriveBackupService.instance.currentUser;
 
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(
-              'Settings',
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontFamily: spec.useSerifDisplay ? 'Georgia' : null,
-              ),
-            ),
-          ),
-          body: RegisterPatternBackground(
-            child: ListView(
+        final listBody = RegisterPatternBackground(
+          child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 _SectionTitle(
@@ -506,56 +503,72 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () {
                       c.hapticLight();
-                      showRegisterTutorial(context, controller: c);
+                      if (widget.onReplayTutorial != null) {
+                        widget.onReplayTutorial!();
+                      } else {
+                        showRegisterTutorial(context, controller: c);
+                      }
                     },
                   ),
                 ),
                 const SizedBox(height: 24),
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 10,
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: rc.cardBg,
+                    borderRadius: BorderRadius.circular(spec.cardRadius),
+                    border: Border.all(
+                      color: rc.ruledLine,
+                      width: spec.borderWidth,
                     ),
-                    decoration: BoxDecoration(
-                      color: rc.cardBg,
-                      borderRadius: BorderRadius.circular(spec.cardRadius),
-                      border: Border.all(
-                        color: rc.ruledLine,
-                        width: spec.borderWidth,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Made by Must',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          fontFamily:
+                              spec.useSerifDisplay ? 'Georgia' : null,
+                          color: rc.inkPrimary,
+                        ),
                       ),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Made by Must',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            fontFamily:
-                                spec.useSerifDisplay ? 'Georgia' : null,
-                            color: rc.inkPrimary,
-                          ),
+                      Text(
+                        'Beta 0.5',
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: rc.accentBlue,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Beta 0.3',
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: rc.inkSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 16),
               ],
             ),
+        );
+
+        if (widget.embedded) return listBody;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(
+              'Settings',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontFamily: spec.useSerifDisplay ? 'Georgia' : null,
+              ),
+            ),
           ),
+          body: listBody,
         );
       },
     );

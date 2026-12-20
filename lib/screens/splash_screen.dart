@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../services/notification_service.dart';
 import '../state/register_controller.dart';
 import '../theme/register_theme.dart';
-import 'home_screen.dart';
+import 'register_shell_screen.dart';
 
 /// Single startup loading screen that runs real initialization in the background
 /// while displaying a random Register-themed loading line with animated dots.
@@ -66,7 +66,7 @@ class _LoadingStartupScreenState extends State<LoadingStartupScreen> {
   Widget build(BuildContext context) {
     final rc = Theme.of(context).extension<RegisterColors>()!;
     if (_ready) {
-      return HomeScreen(controller: widget.controller);
+      return RegisterShellScreen(controller: widget.controller);
     }
 
     final dots = '.' * _dotCount;

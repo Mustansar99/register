@@ -42,7 +42,9 @@ class RegisterWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int
         ) {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val themeId = prefs.getString("theme_id", "archival_paper") ?: "archival_paper"
             val cardBg = prefs.getInt("card_bg", 0xFFFFFDF8.toInt())
+            val borderColor = prefs.getInt("border_color", 0xFF1E1A16.toInt())
             val inkPrimary = prefs.getInt("ink_primary", 0xFF1E1A16.toInt())
             val inkSecondary = prefs.getInt("ink_secondary", 0xFF6F665C.toInt())
             val accentBlue = prefs.getInt("accent_blue", 0xFF284D7A.toInt())
@@ -55,16 +57,32 @@ class RegisterWidgetProvider : AppWidgetProvider() {
                 prefs.getLong("today_spent_bits", 0.0.toRawBits())
             )
             val themeLabel = prefs.getString("theme_label", "REGISTER") ?: "REGISTER"
+            val addLabel = prefs.getString("add_label", "Add") ?: "Add"
+            val spendLabel = prefs.getString("spend_label", "Spend") ?: "Spend"
+            val details = prefs.getString("today_entries_summary", "") ?: ""
 
             val formattedSpent = formatAmount(currency, todaySpent, showDecimals)
+            val bgBitmap = WidgetThemeRenderer.renderCardBackground(
+                themeId = themeId,
+                cardBg = cardBg,
+                borderColor = borderColor,
+                inkSecondary = inkSecondary
+            )
 
             val views = RemoteViews(context.packageName, R.layout.register_widget_layout)
-            views.setInt(R.id.widget_root, "setBackgroundColor", cardBg)
+            views.setImageViewBitmap(R.id.widget_bg_image, bgBitmap)
             views.setTextColor(R.id.widget_eyebrow, inkSecondary)
-            views.setTextColor(R.id.widget_spent_amount, inkPrimary)
+            views.setTextColor(R.id.widget_spent_amount, expenseRed)
             views.setTextColor(R.id.widget_theme_badge, accentBlue)
+            views.setTextColor(R.id.widget_details, inkPrimary)
             views.setTextViewText(R.id.widget_spent_amount, formattedSpent)
             views.setTextViewText(R.id.widget_theme_badge, themeLabel.uppercase(Locale.US))
+            views.setTextViewText(
+                R.id.widget_details,
+                if (details.isBlank()) "No entries logged today" else details
+            )
+            views.setTextViewText(R.id.btn_add, "+ $addLabel")
+            views.setTextViewText(R.id.btn_spend, "- $spendLabel")
 
             views.setColorStateList(
                 R.id.btn_add,
@@ -82,7 +100,6 @@ class RegisterWidgetProvider : AppWidgetProvider() {
                 ColorStateList.valueOf(transferAmber)
             )
 
-            // Header opens the app
             val openAppIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
@@ -94,7 +111,6 @@ class RegisterWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_header, openAppPending)
 
-            // +, -, Transfer open fast native QuickCaptureActivity overlay
             views.setOnClickPendingIntent(
                 R.id.btn_add,
                 quickCaptureIntent(context, 101, "income")

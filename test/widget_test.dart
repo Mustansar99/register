@@ -5,9 +5,11 @@ import 'package:register/models/account_type.dart';
 import 'package:register/models/category_budget.dart';
 import 'package:register/models/ledger_entry.dart';
 import 'package:register/screens/home_screen.dart';
+import 'package:register/screens/register_shell_screen.dart';
 import 'package:register/state/register_controller.dart';
 import 'package:register/theme/register_theme.dart';
 import 'package:register/widgets/entry_sheet.dart';
+import 'package:register/widgets/live_tutorial_overlay.dart';
 import 'package:register/widgets/tutorial_dialog.dart';
 
 void main() {
@@ -275,6 +277,105 @@ void main() {
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
     expect(find.text('STEP 2 OF 8'), findsNothing);
+    expect(controller.hasSeenTutorial, isTrue);
+  });
+
+  testWidgets('RegisterShellScreen renders persistent top nav and switches windows',
+      (WidgetTester tester) async {
+    final controller = RegisterController();
+    controller.isLoading = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildRegisterThemeForId(
+          RegisterThemeId.archivalPaper,
+          Brightness.light,
+        ),
+        home: RegisterShellScreen(controller: controller),
+      ),
+    );
+
+    expect(find.text('Ledger'), findsOneWidget);
+    expect(find.text('Scratch'), findsOneWidget);
+    expect(find.text('Budgets'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+
+    await tester.tap(find.text('Budgets'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(controller.activeWindow, RegisterWindow.budgets);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(controller.activeWindow, RegisterWindow.settings);
+    await tester.scrollUntilVisible(
+      find.text('Made by Must'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Made by Must'), findsOneWidget);
+    expect(find.text('Beta 0.5'), findsOneWidget);
+  });
+
+  test('selectedDaySpentForTab updates when browsing a previous day', () {
+    final controller = RegisterController();
+    final today = DateTime(2026, 12, 20);
+    final yesterday = DateTime(2026, 12, 19);
+    controller.selectedMonth = DateTime(2026, 12);
+    controller.monthEntries = [
+      LedgerEntry(
+        type: EntryType.expense,
+        amount: 300,
+        account: AccountType.cash,
+        categoryId: 'food',
+        categoryName: 'Food',
+        iconCodePoint: Icons.restaurant_rounded.codePoint,
+        timestamp: DateTime(2026, 12, 20, 10, 0),
+      ),
+      LedgerEntry(
+        type: EntryType.expense,
+        amount: 750,
+        account: AccountType.card,
+        categoryId: 'fuel',
+        categoryName: 'Fuel',
+        iconCodePoint: Icons.local_gas_station_rounded.codePoint,
+        timestamp: DateTime(2026, 12, 19, 15, 0),
+      ),
+    ];
+
+    controller.selectedDate = today;
+    expect(controller.selectedDaySpentForTab(AccountType.all), 300);
+
+    controller.selectedDate = yesterday;
+    expect(controller.selectedDaySpentForTab(AccountType.all), 750);
+  });
+
+  testWidgets('Live spotlight tutorial opens over RegisterShellScreen and Skip closes it',
+      (WidgetTester tester) async {
+    final controller = RegisterController();
+    controller.isLoading = false;
+    controller.hasSeenTutorial = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildRegisterThemeForId(
+          RegisterThemeId.archivalPaper,
+          Brightness.light,
+        ),
+        home: RegisterShellScreen(controller: controller),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('Top Navigation Bar'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+
+    await tester.tap(find.text('Skip'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    expect(find.text('Top Navigation Bar'), findsNothing);
     expect(controller.hasSeenTutorial, isTrue);
   });
 }

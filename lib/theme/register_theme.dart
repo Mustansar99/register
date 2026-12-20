@@ -332,16 +332,16 @@ class RegisterColors extends ThemeExtension<RegisterColors> {
   );
 
   static const maroonFolio = RegisterColors(
-    paperBg: Color(0xFF4B1D28),
-    cardBg: Color(0xFF5C2532),
-    ruledLine: Color(0xFF7E3B4A),
-    inkPrimary: Color(0xFFFDF3EF),
-    inkSecondary: Color(0xFFE2BFC5),
-    incomeGreen: Color(0xFF6AD097),
-    expenseRed: Color(0xFFFF8A95),
-    transferAmber: Color(0xFFF0BC6E),
-    accentBlue: Color(0xFFF0C475),
-    tabBarBg: Color(0xFF3D1620),
+    paperBg: Color(0xFF2B1520),
+    cardBg: Color(0xFF381C2A),
+    ruledLine: Color(0xFF542C3F),
+    inkPrimary: Color(0xFFFBF4EC),
+    inkSecondary: Color(0xFFD4B5C2),
+    incomeGreen: Color(0xFF6CE09C),
+    expenseRed: Color(0xFFFF7D7D),
+    transferAmber: Color(0xFFF0B45A),
+    accentBlue: Color(0xFFE8B878),
+    tabBarBg: Color(0xFF210F18),
   );
 
   static const militaryLog = RegisterColors(

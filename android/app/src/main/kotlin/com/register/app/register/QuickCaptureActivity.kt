@@ -62,9 +62,9 @@ class QuickCaptureActivity : Activity() {
 
         val backdrop = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             setBackgroundColor(0x88000000.toInt())
-            setPadding(dp(20), dp(24), dp(20), dp(24))
+            setPadding(dp(18), dp(36), dp(18), dp(18))
             setOnClickListener { finish() }
         }
 
@@ -268,6 +268,26 @@ class QuickCaptureActivity : Activity() {
             }
             card.addView(saveBtn)
         } else {
+            // Prominent "Select Later" button ABOVE the category grid so numpad never covers it
+            val selectLaterBtn = Button(this).apply {
+                text = "Select Later (Save to Today)"
+                isAllCaps = false
+                setTextColor(Color.WHITE)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setTypeface(null, Typeface.BOLD)
+                background = roundedBox(accentBlue, accentBlue, 0, dp(12))
+                val lp = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(44)
+                )
+                lp.topMargin = dp(12)
+                layoutParams = lp
+                setOnClickListener {
+                    saveEntry("uncategorized", "Select Category", 0xe53c)
+                }
+            }
+            card.addView(selectLaterBtn)
+
             val catLabel = TextView(this).apply {
                 text = "Most-Used Categories (1-Tap Save)"
                 setTextColor(inkSecondary)
@@ -277,7 +297,7 @@ class QuickCaptureActivity : Activity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 )
-                lp.topMargin = dp(12)
+                lp.topMargin = dp(10)
                 layoutParams = lp
             }
             card.addView(catLabel)
@@ -329,26 +349,6 @@ class QuickCaptureActivity : Activity() {
             }
             scroll.addView(grid)
             card.addView(scroll)
-
-            // Prominent "Select Later" button
-            val selectLaterBtn = Button(this).apply {
-                text = "Select Later (Save to Today)"
-                isAllCaps = false
-                setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                setTypeface(null, Typeface.BOLD)
-                background = roundedBox(accentBlue, accentBlue, 0, dp(12))
-                val lp = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    dp(46)
-                )
-                lp.topMargin = dp(8)
-                layoutParams = lp
-                setOnClickListener {
-                    saveEntry("uncategorized", "Select Category", 0xe53c)
-                }
-            }
-            card.addView(selectLaterBtn)
         }
 
         backdrop.addView(card)
@@ -386,6 +386,17 @@ class QuickCaptureActivity : Activity() {
             val curSpent = Double.fromBits(prefs.getLong("today_spent_bits", 0.0.toRawBits()))
             editor.putLong("today_spent_bits", (curSpent + raw).toRawBits())
         }
+        val currency = prefs.getString("currency_symbol", "Rs") ?: "Rs"
+        val sign = when (mode) {
+            "income" -> "+"
+            "transfer" -> "⇄"
+            else -> "-"
+        }
+        val amtStr = if (raw == raw.toLong().toDouble()) raw.toLong().toString() else raw.toString()
+        val newLine = "$categoryName · $sign $currency $amtStr"
+        val prevSummary = prefs.getString("today_entries_summary", "") ?: ""
+        val lines = (listOf(newLine) + prevSummary.lines().filter { it.isNotBlank() }).take(3)
+        editor.putString("today_entries_summary", lines.joinToString("\n"))
         editor.apply()
 
         RegisterWidgetProvider.updateAllWidgets(this)

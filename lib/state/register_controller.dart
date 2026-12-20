@@ -13,6 +13,17 @@ import '../services/notification_service.dart';
 import '../services/widget_sync_service.dart';
 import '../theme/register_theme.dart';
 
+/// Top-level windows reachable from the persistent top navigation bar.
+enum RegisterWindow {
+  ledger('Ledger'),
+  scratchBook('Scratch'),
+  budgets('Budgets'),
+  settings('Settings');
+
+  const RegisterWindow(this.label);
+  final String label;
+}
+
 /// Filter for entry types shown in the ledger feed.
 enum EntryFilter {
   all('All'),
@@ -31,8 +42,20 @@ class RegisterController extends ChangeNotifier {
   final DatabaseHelper _db = DatabaseHelper.instance;
 
   bool isLoading = true;
+  RegisterWindow activeWindow = RegisterWindow.ledger;
   AccountType selectedTab = AccountType.all;
   EntryFilter entryFilter = EntryFilter.all;
+
+  // Keys used by the live spotlight tutorial.
+  final GlobalKey keyTopNav = GlobalKey();
+  final GlobalKey keyBalance = GlobalKey();
+  final GlobalKey keyAccountTabs = GlobalKey();
+  final GlobalKey keyBudgetCard = GlobalKey();
+  final GlobalKey keyTotals = GlobalKey();
+  final GlobalKey keyFilterBar = GlobalKey();
+  final GlobalKey keyAddBtn = GlobalKey();
+  final GlobalKey keyTransferBtn = GlobalKey();
+  final GlobalKey keySpendBtn = GlobalKey();
   DateTime selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
   DateTime selectedDate = DateTime(
     DateTime.now().year,
@@ -168,6 +191,12 @@ class RegisterController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setActiveWindow(RegisterWindow window) {
+    if (activeWindow == window) return;
+    activeWindow = window;
+    notifyListeners();
+  }
+
   void setTab(AccountType tab) {
     if (selectedTab == tab) return;
     selectedTab = tab;
@@ -288,6 +317,28 @@ class RegisterController extends ChangeNotifier {
     double total = 0;
     for (final e in entriesForTab(tab)) {
       if (e.type == EntryType.income && !e.isBalanceAdjustment) {
+        total += e.amount;
+      }
+    }
+    return total;
+  }
+
+  /// Total additions for [tab] on the currently selected day (excludes transfers & adjustments).
+  double selectedDayIncomeForTab(AccountType tab) {
+    double total = 0;
+    for (final e in entriesForSelectedDay(tab, filter: EntryFilter.all)) {
+      if (e.type == EntryType.income && !e.isBalanceAdjustment) {
+        total += e.amount;
+      }
+    }
+    return total;
+  }
+
+  /// Total spending for [tab] on the currently selected day (excludes transfers & adjustments).
+  double selectedDaySpentForTab(AccountType tab) {
+    double total = 0;
+    for (final e in entriesForSelectedDay(tab, filter: EntryFilter.all)) {
+      if (e.type == EntryType.expense && !e.isBalanceAdjustment) {
         total += e.amount;
       }
     }

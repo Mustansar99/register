@@ -2,6 +2,7 @@ package com.register.app.register
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -21,8 +22,17 @@ class MainActivity : FlutterActivity() {
         )
     }
 
+    private var pendingLaunchWindow: String? = null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingLaunchWindow = intent.getStringExtra("open_window")
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        pendingLaunchWindow = intent?.getStringExtra("open_window")
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 if (call.method == "setIcon") {
@@ -63,6 +73,18 @@ class MainActivity : FlutterActivity() {
                             editor.putLong("today_spent_bits", it.toRawBits())
                         }
                         (args["theme_label"] as? String)?.let { editor.putString("theme_label", it) }
+                        (args["theme_id"] as? String)?.let { editor.putString("theme_id", it) }
+                        (args["add_label"] as? String)?.let { editor.putString("add_label", it) }
+                        (args["spend_label"] as? String)?.let { editor.putString("spend_label", it) }
+                        (args["today_entries_summary"] as? String)?.let {
+                            editor.putString("today_entries_summary", it)
+                        }
+                        (args["scratch_recent_date"] as? String)?.let {
+                            editor.putString("scratch_recent_date", it)
+                        }
+                        (args["scratch_recent_lines"] as? String)?.let {
+                            editor.putString("scratch_recent_lines", it)
+                        }
                         (args["top_expense_categories"] as? String)?.let {
                             editor.putString("top_expense_categories", it)
                         }
@@ -71,6 +93,7 @@ class MainActivity : FlutterActivity() {
                         }
                         editor.apply()
                         RegisterWidgetProvider.updateAllWidgets(applicationContext)
+                        ScratchWidgetProvider.updateAllWidgets(applicationContext)
                         result.success(null)
                     }
                     "drainPendingEntries" -> {
@@ -79,6 +102,11 @@ class MainActivity : FlutterActivity() {
                             prefs.edit().putString("pending_widget_entries", "[]").apply()
                         }
                         result.success(pending)
+                    }
+                    "consumeLaunchWindow" -> {
+                        val win = pendingLaunchWindow
+                        pendingLaunchWindow = null
+                        result.success(win)
                     }
                     else -> result.notImplemented()
                 }

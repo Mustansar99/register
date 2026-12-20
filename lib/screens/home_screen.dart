@@ -20,8 +20,13 @@ import 'scratch_book_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.controller});
+  const HomeScreen({
+    super.key,
+    required this.controller,
+    this.embedded = false,
+  });
   final RegisterController controller;
+  final bool embedded;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -140,7 +145,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    if (!c.isLoading && !c.hasSeenTutorial && !_tutorialLaunched) {
+    if (!widget.embedded &&
+        !c.isLoading &&
+        !c.hasSeenTutorial &&
+        !_tutorialLaunched) {
       _tutorialLaunched = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -156,182 +164,158 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       builder: (context, _) {
         final c = widget.controller;
 
-        return Scaffold(
-          body: RegisterPatternBackground(
-            child: SafeArea(
-              bottom: false,
-              child: Stack(
-                children: [
-                  Column(
-                    children: [
-                      _TopBalanceHeader(
-                        controller: c,
-                        generatingReport: _generatingReport,
-                        onOpenCalendar: () {
-                          c.hapticLight();
-                          showCalendarMenuModal(context, controller: c);
+        final body = RegisterPatternBackground(
+          child: SafeArea(
+            top: !widget.embedded,
+            bottom: false,
+            child: Stack(
+              children: [
+                Column(
+                  children: [
+                    _TopBalanceHeader(
+                      controller: c,
+                      onResetBalance: () {
+                        c.hapticMedium();
+                        showResetBalanceDialog(
+                          context,
+                          controller: c,
+                          initialAccount: c.selectedTab,
+                        );
+                      },
+                    ),
+                    _BinderIndexTabs(
+                      key: c.keyAccountTabs,
+                      controller: c,
+                      onSelectTab: _selectTab,
+                    ),
+                    _DayNavigationBar(
+                      controller: c,
+                      onOpenCalendar: () {
+                        c.hapticMedium();
+                        showCalendarMenuModal(context, controller: c);
+                      },
+                    ),
+                    Expanded(
+                      child: PageView.builder(
+                        controller: _pageController,
+                        itemCount: AccountType.values.length,
+                        onPageChanged: (idx) {
+                          final tab = AccountType.values[idx];
+                          if (c.selectedTab != tab) {
+                            c.hapticSelection();
+                            c.setTab(tab);
+                          }
                         },
-                        onOpenScratchBook: () {
-                          c.hapticLight();
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ScratchBookScreen(controller: c),
-                            ),
-                          );
-                        },
-                        onOpenBudgets: () {
-                          c.hapticLight();
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  CategoryBudgetsScreen(controller: c),
-                            ),
-                          );
-                        },
-                        onResetBalance: () {
-                          c.hapticLight();
-                          showResetBalanceDialog(
-                            context,
+                        itemBuilder: (context, idx) {
+                          final tab = AccountType.values[idx];
+                          return _SingleDayFeed(
                             controller: c,
-                            initialAccount: c.selectedTab,
+                            tab: tab,
+                            onEditBudget: _editMonthlyBudget,
                           );
                         },
-                        onShareReport: _sharePdfReport,
-                        onOpenSettings: () {
-                          c.hapticLight();
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => SettingsScreen(controller: c),
-                            ),
-                          );
-                        },
-                      ),
-                      _BinderIndexTabs(
-                        controller: c,
-                        onSelectTab: _selectTab,
-                      ),
-                      _DayNavigationBar(
-                        controller: c,
-                        onOpenCalendar: () {
-                          c.hapticMedium();
-                          showCalendarMenuModal(context, controller: c);
-                        },
-                      ),
-                      Expanded(
-                        child: PageView.builder(
-                          controller: _pageController,
-                          itemCount: AccountType.values.length,
-                          onPageChanged: (idx) {
-                            final tab = AccountType.values[idx];
-                            if (c.selectedTab != tab) {
-                              c.hapticSelection();
-                              c.setTab(tab);
-                            }
-                          },
-                          itemBuilder: (context, idx) {
-                            final tab = AccountType.values[idx];
-                            return _SingleDayFeed(
-                              controller: c,
-                              tab: tab,
-                              onEditBudget: _editMonthlyBudget,
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  // Bottom Mechanical Register Console
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      padding: EdgeInsets.fromLTRB(
-                        14,
-                        14,
-                        14,
-                        MediaQuery.of(context).padding.bottom + 14,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [
-                            rc.paperBg,
-                            rc.paperBg.withValues(alpha: 0.92),
-                            rc.paperBg.withValues(alpha: 0.0),
-                          ],
-                          stops: const [0.0, 0.72, 1.0],
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            flex: 12,
-                            child: _RegisterConsoleKey(
-                              label: '+ ${spec.addLabel}',
-                              background: rc.incomeGreen,
-                              foreground: Colors.white,
-                              borderColor: spec.borderColor,
-                              onTap: () {
-                                c.hapticMedium();
-                                showEntrySheet(
-                                  context,
-                                  controller: c,
-                                  isIncome: true,
-                                  targetDate: c.selectedDate,
-                                );
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            flex: 6,
-                            child: _RegisterConsoleKey(
-                              label: '⇄',
-                              icon: Icons.swap_horiz_rounded,
-                              background: rc.cardBg,
-                              foreground: rc.transferAmber,
-                              borderColor: spec.borderColor,
-                              onTap: () {
-                                c.hapticMedium();
-                                showTransferSheet(
-                                  context,
-                                  controller: c,
-                                  targetDate: c.selectedDate,
-                                );
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            flex: 12,
-                            child: _RegisterConsoleKey(
-                              label: '- ${spec.spendLabel}',
-                              background: rc.expenseRed,
-                              foreground: Colors.white,
-                              borderColor: spec.borderColor,
-                              onTap: () {
-                                c.hapticMedium();
-                                showEntrySheet(
-                                  context,
-                                  controller: c,
-                                  isIncome: false,
-                                  targetDate: c.selectedDate,
-                                );
-                              },
-                            ),
-                          ),
-                        ],
                       ),
                     ),
+                  ],
+                ),
+
+                // Bottom Mechanical Register Console
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(
+                      14,
+                      14,
+                      14,
+                      MediaQuery.of(context).padding.bottom + 14,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [
+                          rc.paperBg,
+                          rc.paperBg.withValues(alpha: 0.92),
+                          rc.paperBg.withValues(alpha: 0.0),
+                        ],
+                        stops: const [0.0, 0.72, 1.0],
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 12,
+                          child: _RegisterConsoleKey(
+                            key: c.keyAddBtn,
+                            label: '+ ${spec.addLabel}',
+                            background: rc.incomeGreen,
+                            foreground: Colors.white,
+                            borderColor: spec.borderColor,
+                            onTap: () {
+                              c.hapticMedium();
+                              showEntrySheet(
+                                context,
+                                controller: c,
+                                isIncome: true,
+                                targetDate: c.selectedDate,
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 6,
+                          child: _RegisterConsoleKey(
+                            key: c.keyTransferBtn,
+                            label: '⇄',
+                            icon: Icons.swap_horiz_rounded,
+                            iconSize: 28,
+                            background: rc.cardBg,
+                            foreground: rc.transferAmber,
+                            borderColor: spec.borderColor,
+                            onTap: () {
+                              c.hapticMedium();
+                              showTransferSheet(
+                                context,
+                                controller: c,
+                                targetDate: c.selectedDate,
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 12,
+                          child: _RegisterConsoleKey(
+                            key: c.keySpendBtn,
+                            label: '- ${spec.spendLabel}',
+                            background: rc.expenseRed,
+                            foreground: Colors.white,
+                            borderColor: spec.borderColor,
+                            onTap: () {
+                              c.hapticMedium();
+                              showEntrySheet(
+                                context,
+                                controller: c,
+                                isIncome: false,
+                                targetDate: c.selectedDate,
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         );
+
+        if (widget.embedded) return body;
+        return Scaffold(body: body);
       },
     );
   }
@@ -340,23 +324,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 class _TopBalanceHeader extends StatelessWidget {
   const _TopBalanceHeader({
     required this.controller,
-    required this.generatingReport,
-    required this.onOpenCalendar,
-    required this.onOpenScratchBook,
-    required this.onOpenBudgets,
     required this.onResetBalance,
-    required this.onShareReport,
-    required this.onOpenSettings,
   });
 
   final RegisterController controller;
-  final bool generatingReport;
-  final VoidCallback onOpenCalendar;
-  final VoidCallback onOpenScratchBook;
-  final VoidCallback onOpenBudgets;
   final VoidCallback onResetBalance;
-  final VoidCallback onShareReport;
-  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -367,7 +339,7 @@ class _TopBalanceHeader extends StatelessWidget {
     final isNeg = activeBal < 0;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       decoration: BoxDecoration(
         color: rc.cardBg,
         border: Border(
@@ -375,7 +347,7 @@ class _TopBalanceHeader extends StatelessWidget {
         ),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Column(
@@ -394,87 +366,59 @@ class _TopBalanceHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 5),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    key: ValueKey(
-                      '${activeTab.id}_${activeBal}_${controller.showDecimals}_${controller.currencySymbol}',
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        CurrencyBadge(
-                          symbol: controller.currencySymbol,
-                          size: CurrencyBadgeSize.lg,
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            '${isNeg ? '-' : ''}${controller.formatNumber(activeBal)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: spec.useSerifDisplay
-                                  ? 'Georgia'
-                                  : (spec.useMonoDisplay ? 'monospace' : null),
-                              fontSize: 30,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.6,
-                              color: isNeg ? rc.expenseRed : rc.inkPrimary,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures()
-                              ],
+                GestureDetector(
+                  key: controller.keyBalance,
+                  onLongPress: onResetBalance,
+                  behavior: HitTestBehavior.opaque,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      key: ValueKey(
+                        '${activeTab.id}_${activeBal}_${controller.showDecimals}_${controller.currencySymbol}',
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          CurrencyBadge(
+                            symbol: controller.currencySymbol,
+                            size: CurrencyBadgeSize.lg,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              '${isNeg ? '-' : ''}${controller.formatNumber(activeBal)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: spec.useSerifDisplay
+                                    ? 'Georgia'
+                                    : (spec.useMonoDisplay ? 'monospace' : null),
+                                fontSize: 30,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.6,
+                                color: isNeg ? rc.expenseRed : rc.inkPrimary,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 162),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              alignment: WrapAlignment.end,
-              children: [
-                _HeaderSquareButton(
-                  tooltip: 'Scratch Book',
-                  icon: Icons.edit_note_rounded,
-                  onTap: onOpenScratchBook,
-                ),
-                _HeaderSquareButton(
-                  tooltip: 'Category Budgets',
-                  icon: Icons.pie_chart_outline_rounded,
-                  onTap: onOpenBudgets,
-                ),
-                _HeaderSquareButton(
-                  tooltip: 'Reset Balance',
-                  icon: Icons.tune_rounded,
-                  onTap: onResetBalance,
-                ),
-                _HeaderSquareButton(
-                  tooltip: 'Calendar Menu',
-                  icon: Icons.calendar_month_rounded,
-                  onTap: onOpenCalendar,
-                ),
-                _HeaderSquareButton(
-                  tooltip: 'Share PDF Report',
-                  icon: Icons.picture_as_pdf_rounded,
-                  isLoading: generatingReport,
-                  onTap: onShareReport,
-                ),
-                _HeaderSquareButton(
-                  tooltip: 'Settings',
-                  icon: Icons.settings_rounded,
-                  onTap: onOpenSettings,
-                ),
-              ],
+          Text(
+            'Hold to adjust',
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: rc.inkSecondary.withValues(alpha: 0.75),
             ),
           ),
         ],
@@ -532,6 +476,7 @@ class _HeaderSquareButton extends StatelessWidget {
 /// Binder index tabs where the selected account physically pulls upward.
 class _BinderIndexTabs extends StatelessWidget {
   const _BinderIndexTabs({
+    super.key,
     required this.controller,
     required this.onSelectTab,
   });
@@ -925,9 +870,13 @@ class _SingleDayFeed extends StatelessWidget {
     final rc = Theme.of(context).extension<RegisterColors>()!;
     final spec = Theme.of(context).extension<RegisterThemeSpec>()!;
     final dayEntries = controller.entriesForSelectedDay(tab);
-    final todaySpent = controller.todaySpentForTab(tab);
-    final todayAdded = controller.todayIncomeForTab(tab);
+    final selectedDaySpent = controller.selectedDaySpentForTab(tab);
+    final selectedDayAdded = controller.selectedDayIncomeForTab(tab);
     final monthSpent = controller.monthlySpentForTab(tab);
+
+    final dayTotalLabel = controller.isSelectedToday
+        ? "TODAY'S TOTAL"
+        : "DAY'S TOTAL · ${DateFormat('MMM d').format(controller.selectedDate).toUpperCase()}";
 
     double dayAdded = 0;
     double daySpent = 0;
@@ -948,48 +897,121 @@ class _SingleDayFeed extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 120),
       children: [
-        // Clearer Totals Strip: Today's Total + Total Spending This Month
+        // Monthly Budget Tab right above Today's Total Spending
+        InkWell(
+          key: controller.keyBudgetCard,
+          onTap: onEditBudget,
+          borderRadius: BorderRadius.circular(spec.cardRadius),
+          child: TactileLedgerCard(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${DateFormat('MMMM').format(controller.selectedDate)} Budget',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: rc.inkPrimary,
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Text(
+                            budget > 0
+                                ? '${controller.formatAmount(mSpent)} / ${controller.formatAmount(budget)}'
+                                : 'Tap to set budget',
+                            style: TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: budget > 0
+                                  ? (overBudget ? rc.expenseRed : rc.inkPrimary)
+                                  : rc.accentBlue,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.edit_outlined,
+                            size: 14,
+                            color: rc.accentBlue,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  if (budget > 0) ...[
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: ratio,
+                        minHeight: 7,
+                        backgroundColor: rc.ruledLine,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          overBudget ? rc.expenseRed : rc.incomeGreen,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Clearer Totals Strip: Selected Day's Total + Total Spending This Month
         Row(
+          key: controller.keyTotals,
           children: [
             Expanded(
               child: TactileLedgerCard(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
-                    vertical: 10,
+                    vertical: 11,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "TODAY'S TOTAL",
+                        dayTotalLabel,
                         style: TextStyle(
                           fontFamily: 'monospace',
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
                           letterSpacing: 0.7,
                           color: rc.inkSecondary,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 4),
                       Text(
-                        controller.formatAmount(todaySpent),
+                        controller.formatAmount(selectedDaySpent),
                         style: TextStyle(
                           fontFamily: 'monospace',
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: todaySpent > 0 ? rc.expenseRed : rc.inkPrimary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: selectedDaySpent > 0
+                              ? rc.expenseRed
+                              : rc.inkPrimary,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
-                        '+${controller.formatAmount(todayAdded)} added',
+                        '+${controller.formatAmount(selectedDayAdded)} added',
                         style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
                           color: rc.incomeGreen,
                         ),
                         maxLines: 1,
@@ -1006,7 +1028,7 @@ class _SingleDayFeed extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
-                    vertical: 10,
+                    vertical: 11,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1015,31 +1037,31 @@ class _SingleDayFeed extends StatelessWidget {
                         'SPENT THIS MONTH',
                         style: TextStyle(
                           fontFamily: 'monospace',
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
                           letterSpacing: 0.7,
                           color: rc.inkSecondary,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 4),
                       Text(
                         controller.formatAmount(monthSpent),
                         style: TextStyle(
                           fontFamily: 'monospace',
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
                           color: rc.inkPrimary,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
                         DateFormat('MMMM yyyy').format(controller.selectedMonth),
                         style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
                           color: rc.inkSecondary,
                         ),
                         maxLines: 1,
@@ -1055,7 +1077,10 @@ class _SingleDayFeed extends StatelessWidget {
         const SizedBox(height: 10),
 
         // Entry-Type Toggle Bar: All / Spending / Addition / Transfer
-        _EntryFilterBar(controller: controller),
+        _EntryFilterBar(
+          key: controller.keyFilterBar,
+          controller: controller,
+        ),
         const SizedBox(height: 10),
 
         TactileLedgerCard(
@@ -1211,69 +1236,6 @@ class _SingleDayFeed extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        InkWell(
-          onTap: onEditBudget,
-          borderRadius: BorderRadius.circular(spec.cardRadius),
-          child: TactileLedgerCard(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '${DateFormat('MMMM').format(controller.selectedDate)} Budget',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: rc.inkSecondary,
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Text(
-                            budget > 0
-                                ? '${controller.formatAmount(mSpent)} / ${controller.formatAmount(budget)}'
-                                : 'Tap to set budget',
-                            style: TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: budget > 0 ? rc.inkPrimary : rc.accentBlue,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.edit_outlined,
-                            size: 13,
-                            color: rc.accentBlue,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  if (budget > 0) ...[
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: ratio,
-                        minHeight: 6,
-                        backgroundColor: rc.ruledLine,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          overBudget ? rc.expenseRed : rc.incomeGreen,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -1281,8 +1243,10 @@ class _SingleDayFeed extends StatelessWidget {
 
 class _RegisterConsoleKey extends StatefulWidget {
   const _RegisterConsoleKey({
+    super.key,
     required this.label,
     this.icon,
+    this.iconSize = 22,
     required this.background,
     required this.foreground,
     required this.borderColor,
@@ -1291,6 +1255,7 @@ class _RegisterConsoleKey extends StatefulWidget {
 
   final String label;
   final IconData? icon;
+  final double iconSize;
   final Color background;
   final Color foreground;
   final Color borderColor;
@@ -1350,7 +1315,7 @@ class _RegisterConsoleKeyState extends State<_RegisterConsoleKey> {
           child: widget.icon != null
               ? Icon(
                   widget.icon,
-                  size: 22,
+                  size: widget.iconSize,
                   color: widget.foreground,
                 )
               : Text(
@@ -1374,7 +1339,7 @@ class _RegisterConsoleKeyState extends State<_RegisterConsoleKey> {
 }
 
 class _EntryFilterBar extends StatelessWidget {
-  const _EntryFilterBar({required this.controller});
+  const _EntryFilterBar({super.key, required this.controller});
   final RegisterController controller;
 
   @override

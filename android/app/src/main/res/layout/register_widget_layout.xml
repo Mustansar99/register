@@ -1,103 +1,125 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_frame"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="12dp"
-    android:background="#FFFDF8">
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_bg_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY" />
 
     <LinearLayout
-        android:id="@+id/widget_header"
+        android:id="@+id/widget_root"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:id="@+id/widget_header"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_eyebrow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="TODAY'S SPENDING"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.08"
+                    android:textColor="#6F665C" />
+
+                <TextView
+                    android:id="@+id/widget_spent_amount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Rs 0"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    android:textColor="#1E1A16"
+                    android:layout_marginTop="1dp" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/widget_eyebrow"
+                android:id="@+id/widget_theme_badge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="REGISTER · TODAY'S SPENDING"
-                android:textSize="10sp"
+                android:text="LEDGER"
+                android:textSize="9sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.08"
-                android:textColor="#6F665C" />
-
-            <TextView
-                android:id="@+id/widget_spent_amount"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Rs 0"
-                android:textSize="22sp"
-                android:textStyle="bold"
-                android:textColor="#1E1A16"
-                android:layout_marginTop="2dp" />
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:textColor="#284D7A" />
         </LinearLayout>
 
         <TextView
-            android:id="@+id/widget_theme_badge"
-            android:layout_width="wrap_content"
+            android:id="@+id/widget_details"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="4dp"
+            android:text="No entries today"
+            android:textSize="11.5sp"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="3"
+            android:ellipsize="end"
+            android:textColor="#6F665C" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="LEDGER"
-            android:textSize="9sp"
-            android:textStyle="bold"
-            android:paddingLeft="8dp"
-            android:paddingRight="8dp"
-            android:paddingTop="3dp"
-            android:paddingBottom="3dp"
-            android:textColor="#284D7A" />
+            android:orientation="horizontal"
+            android:gravity="bottom"
+            android:layout_marginTop="6dp">
+
+            <Button
+                android:id="@+id/btn_add"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:text="+ Add"
+                android:textAllCaps="false"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#236B43"
+                android:layout_marginEnd="6dp" />
+
+            <Button
+                android:id="@+id/btn_transfer"
+                android:layout_width="50dp"
+                android:layout_height="38dp"
+                android:text="⇄"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#B36B16"
+                android:layout_marginEnd="6dp" />
+
+            <Button
+                android:id="@+id/btn_spend"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:text="- Spend"
+                android:textAllCaps="false"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#9E2B2B" />
+        </LinearLayout>
     </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:orientation="horizontal"
-        android:gravity="bottom"
-        android:layout_marginTop="10dp">
-
-        <Button
-            android:id="@+id/btn_add"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1"
-            android:text="+ Add"
-            android:textAllCaps="false"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#236B43"
-            android:layout_marginEnd="6dp" />
-
-        <Button
-            android:id="@+id/btn_transfer"
-            android:layout_width="52dp"
-            android:layout_height="40dp"
-            android:text="⇄"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#B36B16"
-            android:layout_marginEnd="6dp" />
-
-        <Button
-            android:id="@+id/btn_spend"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1"
-            android:text="- Spend"
-            android:textAllCaps="false"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#9E2B2B" />
-    </LinearLayout>
-
-</LinearLayout>
+</FrameLayout>
