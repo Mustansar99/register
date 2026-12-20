@@ -10,6 +10,7 @@ import '../models/ledger_entry.dart';
 import '../services/app_icon_service.dart';
 import '../services/drive_backup_service.dart';
 import '../services/notification_service.dart';
+import '../services/widget_sync_service.dart';
 import '../theme/register_theme.dart';
 
 /// Filter for entry types shown in the ledger feed.
@@ -114,6 +115,7 @@ class RegisterController extends ChangeNotifier {
     lastBackupIso = prefs.getString('last_backup_iso');
 
     await _reloadData();
+    await drainPendingWidgetEntries();
 
     if (reminderEnabled) {
       await NotificationService.instance.scheduleDailyReminder(reminderTime);
@@ -151,6 +153,17 @@ class RegisterController extends ChangeNotifier {
             e.timestamp.day == now.day;
       }).toList();
     }
+    await WidgetSyncService.instance.sync(this);
+  }
+
+  Future<void> drainPendingWidgetEntries() async {
+    final pending = await WidgetSyncService.instance.drainPendingEntries();
+    if (pending.isEmpty) return;
+    for (final entry in pending) {
+      await _db.insertEntry(entry);
+    }
+    await _reloadData();
+    notifyListeners();
   }
 
   void setTab(AccountType tab) {
@@ -433,6 +446,7 @@ class RegisterController extends ChangeNotifier {
     currencySymbol = symbol;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('currency_symbol', symbol);
+    await WidgetSyncService.instance.sync(this);
     notifyListeners();
   }
 
@@ -443,6 +457,7 @@ class RegisterController extends ChangeNotifier {
     final systemBrightness =
         WidgetsBinding.instance.platformDispatcher.platformBrightness;
     await AppIconService.instance.syncForTheme(id, systemBrightness);
+    await WidgetSyncService.instance.sync(this);
     notifyListeners();
   }
 
@@ -450,6 +465,7 @@ class RegisterController extends ChangeNotifier {
     showDecimals = value;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('show_decimals', value);
+    await WidgetSyncService.instance.sync(this);
     notifyListeners();
   }
 
