@@ -540,7 +540,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                       Text(
-                        'Beta 0.5',
+                        'Beta 0.5.1',
                         style: TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 12,

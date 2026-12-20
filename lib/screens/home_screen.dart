@@ -246,7 +246,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     child: Row(
                       children: [
                         Expanded(
-                          flex: 12,
+                          flex: 1,
                           child: _RegisterConsoleKey(
                             key: c.keyAddBtn,
                             label: '+ ${spec.addLabel}',
@@ -266,7 +266,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          flex: 6,
+                          flex: 1,
                           child: _RegisterConsoleKey(
                             key: c.keyTransferBtn,
                             label: '⇄',
@@ -287,7 +287,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          flex: 12,
+                          flex: 1,
                           child: _RegisterConsoleKey(
                             key: c.keySpendBtn,
                             label: '- ${spec.spendLabel}',

@@ -95,21 +95,46 @@ Future<void> runLiveRegisterTutorial(
       previewAction: 'transfer',
     ),
     const _SpotlightStep(
-      title: 'Scratch Book Window',
+      title: 'Scratch Book: Daily Boxes & Combine',
       description:
-          'Here is your Scratch Book: use real H1/H2 headings, smart auto-continuing bullets, and Combine/Separate daily views.',
+          'Write notes in separate daily boxes, or tap Combine to merge every day into one continuous sheet. Tap the calendar icon to add a box for any past date.',
       window: RegisterWindow.scratchBook,
     ),
     const _SpotlightStep(
-      title: 'Category Budgets Window',
+      title: 'Scratch Book: Headings & Smart Bullets',
       description:
-          'Here are Category Budgets: track Weekly (Mon–Sun) or Monthly limits, remaining/overspent alerts, and daily allowance.',
+          'Use H1 and H2 for real large headings, — Line for dividers, and • Bullet for smart lists that auto-continue on Enter (press Backspace on an empty bullet or tap Bullet to exit).',
+      window: RegisterWindow.scratchBook,
+    ),
+    const _SpotlightStep(
+      title: 'Category Budgets: Weekly & Monthly',
+      description:
+          'Tap + New to set a Weekly (starts Monday) or Monthly budget from recommended categories or create a brand-new category inline.',
       window: RegisterWindow.budgets,
+    ),
+    const _SpotlightStep(
+      title: 'Category Budgets: Alerts & Daily Allowance',
+      description:
+          'Track total spent per category, see your dynamic daily allowance to stay on track, and spot "Out of budget for ..." alerts in red if you go over.',
+      window: RegisterWindow.budgets,
+    ),
+    _SpotlightStep(
+      title: 'Calendar & PDF Reports',
+      description:
+          'Tap Calendar in the top bar (or hold the month pill) to jump to any day or month with activity dots. Tap PDF anytime to export and share a clean monthly report.',
+      targetKey: controller.keyTopNav,
+      window: RegisterWindow.ledger,
+    ),
+    const _SpotlightStep(
+      title: 'Settings & Themes',
+      description:
+          'Switch between 6 handcrafted themes (each with a matching app icon), change currency, toggle decimals or haptics, set daily reminders, back up to Google Drive, or replay this tutorial.',
+      window: RegisterWindow.settings,
     ),
     const _SpotlightStep(
       title: 'Home-Screen Widgets',
       description:
-          'Add the Spending Widget (with today\'s details + fast Select Later capture) and Scratch Book Widget to your Android home screen!',
+          'Add the Spending Widget (today\'s total + entry details, equal +, ⇄, - buttons, and fast Select Later capture) and the Scratch Book Widget (recent notes, tap to open Scratch Book).',
       window: RegisterWindow.ledger,
     ),
   ];
