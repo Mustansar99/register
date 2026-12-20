@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — v0.1.0 vs v0.2.0 Frontend Comparison</title>
+  <style>
+    :root {
+      --bg: #161513;
+      --panel: #211F1C;
+      --panel-border: #36322D;
+      --text: #F5EFE4;
+      --muted: #A99F91;
+      --accent: #5C8FD6;
+      --green: #4BA36E;
+      --red: #D96565;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    header {
+      max-width: 1040px;
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+    }
+
+    header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    header p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #141311;
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg button {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .seg button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    select {
+      background: #141311;
+      color: var(--text);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .stage {
+      max-width: 1040px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .col-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .col-badge span.tag {
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .col-badge span.hash {
+      color: var(--muted);
+      font-weight: 500;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Phone Frame */
+    .phone {
+      width: 340px;
+      height: 620px;
+      border-radius: 34px;
+      border: 6px solid #2D2A26;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    /* Theme variables applied per phone */
+    .theme-archival_paper {
+      --paper: #F7F2E8; --card: #FFFDF8; --tabBar: #ECE3D3; --ruled: #E6DDD0;
+      --ink: #1E1A16; --ink2: #6F665C; --border: #1E1A16; --accentB: #284D7A;
+      --inc: #236B43; --exp: #9E2B2B; --radius: 10px;
+      --dot: radial-gradient(rgba(30,26,22,0.08) 1px, transparent 1px);
+    }
+    .theme-archival_dark {
+      --paper: #141311; --card: #1E1C19; --tabBar: #191714; --ruled: #2E2B26;
+      --ink: #F2ECE1; --ink2: #A69D90; --border: #4A443C; --accentB: #6C9CE0;
+      --inc: #53B67E; --exp: #E06D6D; --radius: 10px;
+      --dot: radial-gradient(rgba(242,236,225,0.07) 1px, transparent 1px);
+    }
+    .theme-maroon_folio {
+      --paper: #4B1D28; --card: #5B2431; --tabBar: #3C1620; --ruled: #703240;
+      --ink: #FDF4EE; --ink2: #D8B7B9; --border: #E5B9A8; --accentB: #E5B9A8;
+      --inc: #7AD69E; --exp: #FF8E8E; --radius: 8px;
+      --dot: repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(255,255,255,0.06) 24px);
+    }
+    .theme-military_log {
+      --paper: #323832; --card: #3C433C; --tabBar: #282D28; --ruled: #4E564E;
+      --ink: #E8ECE4; --ink2: #A9B3A5; --border: #8E9B87; --accentB: #C6B16A;
+      --inc: #7AC98D; --exp: #E27A74; --radius: 4px;
+      --dot: radial-gradient(rgba(232,236,228,0.06) 1px, transparent 1px);
+    }
+    .theme-saddle_leather {
+      --paper: #2E1D13; --card: #3B261A; --tabBar: #24160E; --ruled: #543726;
+      --ink: #F8EBDD; --ink2: #C7AD96; --border: #C49363; --accentB: #D49A5A;
+      --inc: #74C78C; --exp: #E67B6E; --radius: 10px;
+      --dot: radial-gradient(rgba(248,235,221,0.05) 1px, transparent 1px);
+    }
+    .theme-brushed_steel {
+      --paper: #272B31; --card: #31363E; --tabBar: #1F2328; --ruled: #454B55;
+      --ink: #EDF1F6; --ink2: #9FA8B5; --border: #7A8494; --accentB: #6EA8E8;
+      --inc: #5CC88B; --exp: #EB7373; --radius: 6px;
+      --dot: linear-gradient(90deg, rgba(255,255,255,0.025) 50%, transparent 50%);
+    }
+
+    .screen {
+      flex: 1;
+      background-color: var(--paper);
+      background-image: var(--dot);
+      background-size: 16px 16px;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* App Bar */
+    .appbar {
+      padding: 16px 16px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--tabBar);
+    }
+    .appbar .title {
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: 0.04em;
+    }
+    .appbar .gear {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+
+    /* Binder Tabs */
+    .tabs-wrap {
+      background: var(--tabBar);
+      padding: 12px 10px 0;
+      position: relative;
+    }
+    .tabs-wrap.v1 {
+      padding-top: 14px;
+      border-bottom: 1.8px solid var(--border);
+    }
+    .tabs-wrap.v2 {
+      padding-top: 10px;
+    }
+    .tabs-wrap.v2::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 1.8px;
+      background: var(--border);
+    }
+    .tabs-row {
+      display: flex;
+      gap: 5px;
+      align-items: flex-end;
+      position: relative;
+      z-index: 1;
+    }
+    .tab {
+      flex: 1;
+      text-align: center;
+      background: var(--paper);
+      opacity: 0.78;
+      border: 1.5px solid var(--ruled);
+      border-bottom: none;
+      border-radius: var(--radius) var(--radius) 0 0;
+      padding: 6px 4px 7px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .tab .bal {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--ink2);
+      margin-top: 2px;
+    }
+    .tab.active {
+      background: var(--card);
+      opacity: 1;
+      border-color: var(--border);
+    }
+    .tabs-wrap.v1 .tab.active {
+      transform: translateY(-6px);
+      padding: 8px 4px 12px;
+      box-shadow: 0 -3px 10px rgba(0,0,0,0.16);
+    }
+    .tabs-wrap.v1 .tab.active::before {
+      content: "";
+      display: block;
+      width: 26px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--accentB);
+      margin: 0 auto 4px;
+    }
+    .tabs-wrap.v2 .tab.active {
+      padding: 11px 4px 9px;
+    }
+
+    /* Ledger body */
+    .ledger-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .bal-label { font-size: 10.5px; color: var(--ink2); text-transform: uppercase; letter-spacing: 0.08em; }
+    .bal-amt { font-size: 26px; font-weight: 800; margin-top: 3px; }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px dashed var(--ruled);
+      font-size: 12.5px;
+    }
+    .row:last-child { border-bottom: none; }
+    .inc { color: var(--inc); font-weight: 700; }
+    .exp { color: var(--exp); font-weight: 700; }
+
+    /* Splash Screen */
+    .splash {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 24px;
+    }
+    .v1-icon-box {
+      width: 96px;
+      height: 96px;
+      border-radius: 26px;
+      background: #284D7A;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+      color: #FFFDF8;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      padding: 8px;
+    }
+    .v2-logo-box {
+      width: 96px;
+      height: 96px;
+      border-radius: 24px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.18);
+      display: grid;
+      place-items: center;
+    }
+    .splash-title { font-size: 20px; font-weight: 800; letter-spacing: 0.05em; }
+    .splash-sub { font-size: 12px; color: var(--ink2); text-align: center; }
+
+    /* Settings Screen */
+    .settings-wrap {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dropdown {
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--card);
+      overflow: hidden;
+    }
+    .dropdown-head {
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--ruled);
+    }
+    .dropdown-list.v1 { background: color-mix(in srgb, var(--paper) 65%, transparent); }
+    .dropdown-list.v2 { background: color-mix(in srgb, var(--tabBar) 65%, transparent); }
+    .theme-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--ruled);
+    }
+    .theme-item:last-child { border-bottom: none; }
+    .dropdown-list.v2 .theme-item.selected {
+      background: color-mix(in srgb, var(--accentB) 14%, transparent);
+    }
+    .swatch-v1 {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 1.2px solid var(--ruled);
+      flex-shrink: 0;
+    }
+    .swatch-v2-outer {
+      width: 22px; height: 22px; border-radius: 50%;
+      padding: 2px;
+      background: var(--card);
+      border: 1.4px solid color-mix(in srgb, var(--ink) 45%, transparent);
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .swatch-v2-inner {
+      width: 100%; height: 100%; border-radius: 50%;
+      border: 0.6px solid rgba(0,0,0,0.28);
+    }
+
+    /* Diff Summary */
+    .diff-box {
+      max-width: 1040px;
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+    .diff-box h2 { font-size: 15px; margin-bottom: 10px; }
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .diff-item {
+      background: #141311;
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .diff-item strong { display: block; color: var(--accent); margin-bottom: 4px; }
+    .diff-item .v1t { color: var(--red); }
+    .diff-item .v2t { color: var(--green); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Register — Version 1 vs Version 2 Comparison</h1>
+      <p>Side-by-side preview of <code>v0.1.0</code> (Initial snapshot) vs <code>v0.2.0</code> (UI rework)</p>
+    </div>
+    <div class="controls">
+      <div class="seg" id="screenTabs">
+        <button class="active" data-screen="home">Ledger Home</button>
+        <button data-screen="splash">Splash Screen</button>
+        <button data-screen="settings">Settings Swatches</button>
+      </div>
+      <select id="themeSelect" aria-label="Theme">
+        <option value="archival_paper">Archival Paper</option>
+        <option value="archival_dark">Archival Dark</option>
+        <option value="maroon_folio">Maroon Folio</option>
+        <option value="military_log">Military Log</option>
+        <option value="saddle_leather">Saddle Leather</option>
+        <option value="brushed_steel">Brushed Steel</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="col">
+      <div class="col-badge">
+        <span class="tag">v0.1.0</span>
+        <span>First Frontend</span>
+        <span class="hash">899ee63</span>
+      </div>
+      <div class="phone theme-archival_paper" id="phoneV1"></div>
+    </section>
+
+    <section class="col">
+      <div class="col-badge">
+        <span class="tag">v0.2.0</span>
+        <span>UI Rework</span>
+        <span class="hash">3d7d1f0</span>
+      </div>
+      <div class="phone theme-archival_paper" id="phoneV2"></div>
+    </section>
+  </main>
+
+  <section class="diff-box">
+    <h2>Key Frontend Differences (<code>v0.1.0</code> &rarr; <code>v0.2.0</code>)</h2>
+    <div class="diff-grid">
+      <div class="diff-item">
+        <strong>1. Binder Index Tabs (<code>home_screen.dart</code>)</strong>
+        <span class="v1t">v1:</span> Selected tab pops up (-6px Y), has a 28&times;3px blue top pill, and casts an upward shadow.<br/>
+        <span class="v2t">v2:</span> Grounded <code>Stack</code> layout with a continuous bottom border line and taller flush padding (no pop-up jump).
+      </div>
+      <div class="diff-item">
+        <strong>2. Splash Screen Logo (<code>splash_screen.dart</code>)</strong>
+        <span class="v1t">v1:</span> Static raster <code>assets/icon/icon_full.png</code> inside a 96&times;96 rounded box.<br/>
+        <span class="v2t">v2:</span> Dynamic <code>CustomPaint</code> ledger-book logo that adapts its paper, spine, ribbon, and ink lines to the active theme.
+      </div>
+      <div class="diff-item">
+        <strong>3. Settings Theme Picker (<code>settings_screen.dart</code>)</strong>
+        <span class="v1t">v1:</span> <code>paperBg</code> dropdown tint with simple 18&times;18px swatch dots.<br/>
+        <span class="v2t">v2:</span> <code>tabBarBg</code> dropdown tint, selected row highlight, and 22&times;22px double-ring framed swatches.
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const themes = [
+      { id: 'archival_paper', name: 'Archival Paper', color: '#F7F2E8' },
+      { id: 'archival_dark', name: 'Archival Dark', color: '#141311' },
+      { id: 'maroon_folio', name: 'Maroon Folio', color: '#4B1D28' },
+      { id: 'military_log', name: 'Military Log', color: '#323832' },
+      { id: 'saddle_leather', name: 'Saddle Leather', color: '#2E1D13' },
+      { id: 'brushed_steel', name: 'Brushed Steel', color: '#272B31' },
+    ];
+
+    let currentScreen = 'home';
+    let currentTheme = 'archival_paper';
+
+    function renderHome(version) {
+      return `
+        <div class="screen">
+          <div class="appbar">
+            <div class="title">REGISTER</div>
+            <div class="gear">&#9881;</div>
+          </div>
+          <div class="tabs-wrap ${version}">
+            <div class="tabs-row">
+              <div class="tab active">CASH<span class="bal">Rs 14,200</span></div>
+              <div class="tab">BANK<span class="bal">Rs 82,500</span></div>
+              <div class="tab">SAVINGS<span class="bal">Rs 45,000</span></div>
+            </div>
+          </div>
+          <div class="ledger-body">
+            <div class="card">
+              <div class="bal-label">Cash Balance</div>
+              <div class="bal-amt">Rs 14,200</div>
+            </div>
+            <div class="card">
+              <div class="row"><span>Client Invoice #14</span><span class="inc">+ 8,500</span></div>
+              <div class="row"><span>Coffee &amp; Notebook</span><span class="exp">- 1,150</span></div>
+              <div class="row"><span>Internet Bill</span><span class="exp">- 3,200</span></div>
+              <div class="row"><span>ATM Deposit</span><span class="inc">+ 5,000</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSplash(version) {
+      const logo = version === 'v1'
+        ? `<div class="v1-icon-box">Static PNG<br/>icon_full.png</div>`
+        : `<div class="v2-logo-box">
+            <svg width="64" height="64" viewBox="0 0 96 96">
+              <rect x="23" y="15" width="50" height="66" rx="6" fill="var(--paper)" stroke="var(--border)" stroke-width="3"/>
+              <line x1="34" y1="15" x2="34" y2="81" stroke="var(--accentB)" stroke-width="2.5"/>
+              <path d="M54 15 V40 L60 34 L66 40 V15 Z" fill="var(--accentB)"/>
+              <line x1="42" y1="51" x2="65" y2="51" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+              <line x1="42" y1="61" x2="60" y2="61" stroke="var(--inc)" stroke-width="3" stroke-linecap="round"/>
+              <line x1="42" y1="71" x2="55" y2="71" stroke="var(--exp)" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+           </div>`;
+
+      return `
+        <div class="screen">
+          <div class="splash">
+            ${logo}
+            <div class="splash-title">REGISTER</div>
+            <div class="splash-sub">${version === 'v1'
+              ? 'v0.1.0: Fixed PNG launcher graphic'
+              : 'v0.2.0: Theme-exact CustomPaint logo'}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettings(version) {
+      const items = themes.map(t => {
+        const sel = t.id === currentTheme;
+        const swatch = version === 'v1'
+          ? `<span class="swatch-v1" style="background:${t.color}"></span>`
+          : `<span class="swatch-v2-outer"><span class="swatch-v2-inner" style="background:${t.color}"></span></span>`;
+        return `<div class="theme-item ${sel ? 'selected' : ''}">${swatch}<span>${t.name}</span></div>`;
+      }).join('');
+
+      return `
+        <div class="screen">
+          <div class="appbar">
+            <div class="title">SETTINGS</div>
+            <div class="gear">&times;</div>
+          </div>
+          <div class="settings-wrap">
+            <div class="dropdown">
+              <div class="dropdown-head">
+                <span>Theme</span>
+                <span>${themes.find(t => t.id === currentTheme).name} &#9662;</span>
+              </div>
+              <div class="dropdown-list ${version}">
+                ${items}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const p1 = document.getElementById('phoneV1');
+      const p2 = document.getElementById('phoneV2');
+      p1.className = `phone theme-${currentTheme}`;
+      p2.className = `phone theme-${currentTheme}`;
+
+      if (currentScreen === 'home') {
+        p1.innerHTML = renderHome('v1');
+        p2.innerHTML = renderHome('v2');
+      } else if (currentScreen === 'splash') {
+        p1.innerHTML = renderSplash('v1');
+        p2.innerHTML = renderSplash('v2');
+      } else {
+        p1.innerHTML = renderSettings('v1');
+        p2.innerHTML = renderSettings('v2');
+      }
+    }
+
+    document.getElementById('screenTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-screen]');
+      if (!btn) return;
+      currentScreen = btn.dataset.screen;
+      document.querySelectorAll('#screenTabs button').forEach(b => b.classList.toggle('active', b === btn));
+      render();
+    });
+
+    document.getElementById('themeSelect').addEventListener('change', (e) => {
+      currentTheme = e.target.value;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
