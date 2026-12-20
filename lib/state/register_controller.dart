@@ -48,7 +48,11 @@ class RegisterController extends ChangeNotifier {
 
   // Keys used by the live spotlight tutorial.
   final GlobalKey keyTopNav = GlobalKey();
+  final GlobalKey keyNavScratch = GlobalKey();
+  final GlobalKey keyNavBudgets = GlobalKey();
+  final GlobalKey keyNavSettings = GlobalKey();
   final GlobalKey keyBalance = GlobalKey();
+  final GlobalKey keyCalendarBtn = GlobalKey();
   final GlobalKey keyAccountTabs = GlobalKey();
   final GlobalKey keyBudgetCard = GlobalKey();
   final GlobalKey keyTotals = GlobalKey();
@@ -56,6 +60,10 @@ class RegisterController extends ChangeNotifier {
   final GlobalKey keyAddBtn = GlobalKey();
   final GlobalKey keyTransferBtn = GlobalKey();
   final GlobalKey keySpendBtn = GlobalKey();
+  final GlobalKey keyScratchCombine = GlobalKey();
+  final GlobalKey keyScratchToolbar = GlobalKey();
+  final GlobalKey keyBudgetNewBtn = GlobalKey();
+  final GlobalKey keySettingsPdf = GlobalKey();
   DateTime selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
   DateTime selectedDate = DateTime(
     DateTime.now().year,

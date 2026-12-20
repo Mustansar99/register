@@ -313,7 +313,7 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.text('Made by Must'), findsOneWidget);
-    expect(find.text('Beta 0.5.1'), findsOneWidget);
+    expect(find.text('Alpha 0.5.2'), findsOneWidget);
   });
 
   test('selectedDaySpentForTab updates when browsing a previous day', () {

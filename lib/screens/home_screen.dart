@@ -174,6 +174,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   children: [
                     _TopBalanceHeader(
                       controller: c,
+                      onOpenCalendar: () {
+                        c.hapticLight();
+                        showCalendarMenuModal(context, controller: c);
+                      },
                       onResetBalance: () {
                         c.hapticMedium();
                         showResetBalanceDialog(
@@ -246,7 +250,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     child: Row(
                       children: [
                         Expanded(
-                          flex: 1,
+                          flex: 12,
                           child: _RegisterConsoleKey(
                             key: c.keyAddBtn,
                             label: '+ ${spec.addLabel}',
@@ -266,14 +270,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          flex: 1,
+                          flex: 6,
                           child: _RegisterConsoleKey(
                             key: c.keyTransferBtn,
                             label: '⇄',
                             icon: Icons.swap_horiz_rounded,
-                            iconSize: 28,
-                            background: rc.cardBg,
-                            foreground: rc.transferAmber,
+                            iconSize: 22,
+                            background: rc.transferAmber,
+                            foreground: Colors.white,
                             borderColor: spec.borderColor,
                             onTap: () {
                               c.hapticMedium();
@@ -287,7 +291,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          flex: 1,
+                          flex: 12,
                           child: _RegisterConsoleKey(
                             key: c.keySpendBtn,
                             label: '- ${spec.spendLabel}',
@@ -324,10 +328,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 class _TopBalanceHeader extends StatelessWidget {
   const _TopBalanceHeader({
     required this.controller,
+    required this.onOpenCalendar,
     required this.onResetBalance,
   });
 
   final RegisterController controller;
+  final VoidCallback onOpenCalendar;
   final VoidCallback onResetBalance;
 
   @override
@@ -339,7 +345,7 @@ class _TopBalanceHeader extends StatelessWidget {
     final isNeg = activeBal < 0;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 10, 14, 12),
       decoration: BoxDecoration(
         color: rc.cardBg,
         border: Border(
@@ -405,6 +411,15 @@ class _TopBalanceHeader extends StatelessWidget {
                               ),
                             ),
                           ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Hold to adjust',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: rc.inkSecondary.withValues(alpha: 0.72),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -413,12 +428,30 @@ class _TopBalanceHeader extends StatelessWidget {
               ],
             ),
           ),
-          Text(
-            'Hold to adjust',
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              color: rc.inkSecondary.withValues(alpha: 0.75),
+          const SizedBox(width: 8),
+          Tooltip(
+            message: 'Calendar Menu',
+            child: InkWell(
+              key: controller.keyCalendarBtn,
+              onTap: onOpenCalendar,
+              borderRadius: BorderRadius.circular(spec.buttonRadius),
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: rc.paperBg,
+                  borderRadius: BorderRadius.circular(spec.buttonRadius),
+                  border: Border.all(
+                    color: rc.ruledLine,
+                    width: spec.borderWidth,
+                  ),
+                ),
+                child: Icon(
+                  Icons.calendar_month_rounded,
+                  size: 19,
+                  color: rc.inkPrimary,
+                ),
+              ),
             ),
           ),
         ],

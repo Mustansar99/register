@@ -2,7 +2,8 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_frame"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_preview_paper_bg">
 
     <ImageView
         android:id="@+id/widget_bg_image"
@@ -82,7 +83,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="bottom"
+            android:gravity="center_vertical"
             android:layout_marginTop="6dp">
 
             <Button
@@ -90,6 +91,8 @@
                 android:layout_width="0dp"
                 android:layout_height="38dp"
                 android:layout_weight="1"
+                android:padding="0dp"
+                android:includeFontPadding="false"
                 android:text="+ Add"
                 android:textAllCaps="false"
                 android:textSize="12.5sp"
@@ -100,11 +103,13 @@
 
             <Button
                 android:id="@+id/btn_transfer"
-                android:layout_width="0dp"
+                android:layout_width="50dp"
                 android:layout_height="38dp"
-                android:layout_weight="1"
+                android:padding="0dp"
+                android:includeFontPadding="false"
+                android:gravity="center"
                 android:text="⇄"
-                android:textSize="18sp"
+                android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="#FFFFFF"
                 android:backgroundTint="#B36B16"
@@ -115,6 +120,8 @@
                 android:layout_width="0dp"
                 android:layout_height="38dp"
                 android:layout_weight="1"
+                android:padding="0dp"
+                android:includeFontPadding="false"
                 android:text="- Spend"
                 android:textAllCaps="false"
                 android:textSize="12.5sp"

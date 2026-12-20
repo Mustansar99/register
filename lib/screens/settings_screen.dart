@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../services/drive_backup_service.dart';
 import '../services/notification_service.dart';
+import '../services/pdf_report_service.dart';
 import '../state/register_controller.dart';
 import '../theme/register_theme.dart';
 import '../widgets/tutorial_dialog.dart';
@@ -25,6 +26,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _busy = false;
+  bool _generatingPdf = false;
   bool _themeMenuOpen = false;
   String? _statusMsg;
 
@@ -141,6 +143,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     widget.controller.hapticLight();
     await DriveBackupService.instance.signOut();
     setState(() => _statusMsg = 'Signed out of Google Drive.');
+  }
+
+  Future<void> _sharePdf() async {
+    if (_generatingPdf) return;
+    widget.controller.hapticLight();
+    setState(() => _generatingPdf = true);
+    try {
+      await PdfReportService.generateAndShareReport(widget.controller);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not generate report: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _generatingPdf = false);
+    }
   }
 
   @override
@@ -492,6 +511,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 const SizedBox(height: 20),
+                _SectionTitle(label: 'Reports & Export', color: rc.inkSecondary),
+                Card(
+                  key: c.keySettingsPdf,
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.picture_as_pdf_rounded,
+                      color: rc.accentBlue,
+                    ),
+                    title: const Text('Export PDF Report'),
+                    subtitle: Text(
+                      'Share monthly statement for ${DateFormat('MMMM yyyy').format(c.selectedMonth)}',
+                    ),
+                    trailing: _generatingPdf
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.chevron_right_rounded),
+                    onTap: _generatingPdf ? null : _sharePdf,
+                  ),
+                ),
+                const SizedBox(height: 20),
                 _SectionTitle(label: 'Help & Guide', color: rc.inkSecondary),
                 Card(
                   child: ListTile(
@@ -540,7 +582,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                       Text(
-                        'Beta 0.5.1',
+                        'Alpha 0.5.2',
                         style: TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 12,

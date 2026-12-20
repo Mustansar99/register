@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../services/pdf_report_service.dart';
 import '../services/widget_sync_service.dart';
 import '../state/register_controller.dart';
 import '../theme/register_theme.dart';
-import '../widgets/calendar_menu_modal.dart';
+import '../widgets/live_tutorial_overlay.dart';
 import 'category_budgets_screen.dart';
 import 'home_screen.dart';
 import 'scratch_book_screen.dart';
 import 'settings_screen.dart';
-import '../widgets/live_tutorial_overlay.dart';
 
-/// Top-level shell hosting the persistent full-width Top Navigation Bar
-/// (Ledger, Scratch, Budgets, Calendar, PDF, Settings) above all windows.
+/// Top-level shell hosting the persistent full-width 4-tab Top Navigation Bar
+/// (Ledger, Scratch, Budgets, Settings) above all windows.
 class RegisterShellScreen extends StatefulWidget {
   const RegisterShellScreen({super.key, required this.controller});
   final RegisterController controller;
@@ -23,7 +21,6 @@ class RegisterShellScreen extends StatefulWidget {
 
 class _RegisterShellScreenState extends State<RegisterShellScreen>
     with WidgetsBindingObserver {
-  bool _generatingPdf = false;
   bool _tutorialLaunched = false;
 
   @override
@@ -52,23 +49,6 @@ class _RegisterShellScreenState extends State<RegisterShellScreen>
     if (!mounted || win == null) return;
     if (win == 'scratch_book') {
       widget.controller.setActiveWindow(RegisterWindow.scratchBook);
-    }
-  }
-
-  Future<void> _sharePdf() async {
-    if (_generatingPdf) return;
-    widget.controller.hapticLight();
-    setState(() => _generatingPdf = true);
-    try {
-      await PdfReportService.generateAndShareReport(widget.controller);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not generate report: $e')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _generatingPdf = false);
     }
   }
 
@@ -122,6 +102,7 @@ class _RegisterShellScreenState extends State<RegisterShellScreen>
                         },
                       ),
                       _TopNavTab(
+                        key: c.keyNavScratch,
                         label: 'Scratch',
                         icon: Icons.edit_note_rounded,
                         selected: c.activeWindow == RegisterWindow.scratchBook,
@@ -131,8 +112,9 @@ class _RegisterShellScreenState extends State<RegisterShellScreen>
                         },
                       ),
                       _TopNavTab(
+                        key: c.keyNavBudgets,
                         label: 'Budgets',
-                        icon: Icons.pie_chart_outline_rounded,
+                        icon: Icons.bar_chart_rounded,
                         selected: c.activeWindow == RegisterWindow.budgets,
                         onTap: () {
                           c.hapticSelection();
@@ -140,21 +122,7 @@ class _RegisterShellScreenState extends State<RegisterShellScreen>
                         },
                       ),
                       _TopNavTab(
-                        label: 'Calendar',
-                        icon: Icons.calendar_month_rounded,
-                        selected: false,
-                        onTap: () {
-                          c.hapticLight();
-                          showCalendarMenuModal(context, controller: c);
-                        },
-                      ),
-                      _TopNavTab(
-                        label: _generatingPdf ? '...' : 'PDF',
-                        icon: Icons.picture_as_pdf_rounded,
-                        selected: false,
-                        onTap: _sharePdf,
-                      ),
-                      _TopNavTab(
+                        key: c.keyNavSettings,
                         label: 'Settings',
                         icon: Icons.settings_rounded,
                         selected: c.activeWindow == RegisterWindow.settings,
@@ -193,6 +161,7 @@ class _RegisterShellScreenState extends State<RegisterShellScreen>
 
 class _TopNavTab extends StatelessWidget {
   const _TopNavTab({
+    super.key,
     required this.label,
     required this.icon,
     required this.selected,

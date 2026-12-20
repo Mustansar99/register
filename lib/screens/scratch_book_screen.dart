@@ -533,6 +533,7 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
                         ),
                       ),
                       TextButton.icon(
+                        key: widget.controller.keyScratchCombine,
                         onPressed: _toggleCombine,
                         icon: Icon(
                           _combined
@@ -672,6 +673,7 @@ class _ScratchBookScreenState extends State<ScratchBookScreen> {
                 ),
                 // Clean Formatting Bar: H1, H2, Bullet (active highlight), Line
                 Container(
+                  key: widget.controller.keyScratchToolbar,
                   padding: EdgeInsets.fromLTRB(
                     12,
                     8,

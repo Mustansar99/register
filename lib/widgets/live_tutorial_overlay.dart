@@ -11,6 +11,7 @@ class _SpotlightStep {
     required this.title,
     required this.description,
     this.targetKey,
+    this.navKey,
     this.window = RegisterWindow.ledger,
     this.previewAction,
   });
@@ -18,13 +19,14 @@ class _SpotlightStep {
   final String title;
   final String description;
   final GlobalKey? targetKey;
+  final GlobalKey? navKey;
   final RegisterWindow window;
   final String? previewAction; // 'add' | 'spend' | 'transfer'
 }
 
 /// Runs a live, spotlight-guided tutorial that points to actual UI elements,
-/// switches windows (Scratch Book, Budgets), and opens the Add/Spend/Transfer
-/// sheets while explaining them.
+/// highlights the active top-bar tab when switching windows, and opens
+/// the Add/Spend/Transfer sheets while explaining them.
 Future<void> runLiveRegisterTutorial(
   BuildContext context, {
   required RegisterController controller,
@@ -38,7 +40,7 @@ Future<void> runLiveRegisterTutorial(
     _SpotlightStep(
       title: 'Top Navigation Bar',
       description:
-          'Switch instantly between Ledger, Scratch Book, Budgets, Calendar, PDF, and Settings from anywhere—no swiping needed.',
+          'Switch instantly between Ledger, Scratch, Budgets, and Settings from anywhere—no swiping needed.',
       targetKey: controller.keyTopNav,
       window: RegisterWindow.ledger,
     ),
@@ -47,6 +49,13 @@ Future<void> runLiveRegisterTutorial(
       description:
           'Press and hold your balance number anytime to reset or adjust an account balance without deleting past entries.',
       targetKey: controller.keyBalance,
+      window: RegisterWindow.ledger,
+    ),
+    _SpotlightStep(
+      title: 'Calendar Menu',
+      description:
+          'Tap the Calendar button on the right (or hold the month pill below) to jump to any day or month with activity dots.',
+      targetKey: controller.keyCalendarBtn,
       window: RegisterWindow.ledger,
     ),
     _SpotlightStep(
@@ -73,7 +82,7 @@ Future<void> runLiveRegisterTutorial(
     _SpotlightStep(
       title: 'Adding Income (+ Add)',
       description:
-          'Tap + Add to log income. Let\'s open the Add menu so you can see how quick category selection works.',
+          'Tap + Add to log income. Open the Add menu below to see quick category selection.',
       targetKey: controller.keyAddBtn,
       window: RegisterWindow.ledger,
       previewAction: 'add',
@@ -81,7 +90,7 @@ Future<void> runLiveRegisterTutorial(
     _SpotlightStep(
       title: 'Logging Spending (- Spend)',
       description:
-          'Tap - Spend to record expenses. Here is the Spending menu—pick a category, enter the amount, and save.',
+          'Tap - Spend to record expenses. Open the Spending menu to pick a category, enter the amount, and save.',
       targetKey: controller.keySpendBtn,
       window: RegisterWindow.ledger,
       previewAction: 'spend',
@@ -94,47 +103,42 @@ Future<void> runLiveRegisterTutorial(
       window: RegisterWindow.ledger,
       previewAction: 'transfer',
     ),
-    const _SpotlightStep(
-      title: 'Scratch Book: Daily Boxes & Combine',
+    _SpotlightStep(
+      title: 'Scratch Book: Combine & Separate',
       description:
-          'Write notes in separate daily boxes, or tap Combine to merge every day into one continuous sheet. Tap the calendar icon to add a box for any past date.',
+          'Write notes in separate daily boxes, or tap Combine here to merge every day into one continuous sheet.',
+      navKey: controller.keyNavScratch,
+      targetKey: controller.keyScratchCombine,
       window: RegisterWindow.scratchBook,
     ),
-    const _SpotlightStep(
+    _SpotlightStep(
       title: 'Scratch Book: Headings & Smart Bullets',
       description:
-          'Use H1 and H2 for real large headings, — Line for dividers, and • Bullet for smart lists that auto-continue on Enter (press Backspace on an empty bullet or tap Bullet to exit).',
+          'Use H1 and H2 for real large headings, — Line for dividers, and • Bullet for smart lists that auto-continue on Enter.',
+      navKey: controller.keyNavScratch,
+      targetKey: controller.keyScratchToolbar,
       window: RegisterWindow.scratchBook,
     ),
-    const _SpotlightStep(
+    _SpotlightStep(
       title: 'Category Budgets: Weekly & Monthly',
       description:
-          'Tap + New to set a Weekly (starts Monday) or Monthly budget from recommended categories or create a brand-new category inline.',
-      window: RegisterWindow.budgets,
-    ),
-    const _SpotlightStep(
-      title: 'Category Budgets: Alerts & Daily Allowance',
-      description:
-          'Track total spent per category, see your dynamic daily allowance to stay on track, and spot "Out of budget for ..." alerts in red if you go over.',
+          'Tap + New here to set a Weekly (starts Monday) or Monthly budget from recommended categories or create a new category. Track total spent, daily allowance, and "Out of budget" alerts.',
+      navKey: controller.keyNavBudgets,
+      targetKey: controller.keyBudgetNewBtn,
       window: RegisterWindow.budgets,
     ),
     _SpotlightStep(
-      title: 'Calendar & PDF Reports',
+      title: 'Settings & PDF Reports',
       description:
-          'Tap Calendar in the top bar (or hold the month pill) to jump to any day or month with activity dots. Tap PDF anytime to export and share a clean monthly report.',
-      targetKey: controller.keyTopNav,
-      window: RegisterWindow.ledger,
-    ),
-    const _SpotlightStep(
-      title: 'Settings & Themes',
-      description:
-          'Switch between 6 handcrafted themes (each with a matching app icon), change currency, toggle decimals or haptics, set daily reminders, back up to Google Drive, or replay this tutorial.',
+          'Export & share monthly PDF statements right here below Google Drive Backup—plus switch themes, currency, reminders, or replay this tutorial.',
+      navKey: controller.keyNavSettings,
+      targetKey: controller.keySettingsPdf,
       window: RegisterWindow.settings,
     ),
     const _SpotlightStep(
       title: 'Home-Screen Widgets',
       description:
-          'Add the Spending Widget (today\'s total + entry details, equal +, ⇄, - buttons, and fast Select Later capture) and the Scratch Book Widget (recent notes, tap to open Scratch Book).',
+          'Add the Spending Widget (today\'s total + entry details, aligned +, ⇄, - buttons, and fast Select Later capture) and the Scratch Book Widget (recent notes, tap to open Scratch Book).',
       window: RegisterWindow.ledger,
     ),
   ];
@@ -170,6 +174,7 @@ class _LiveTutorialOverlay extends StatefulWidget {
 class _LiveTutorialOverlayState extends State<_LiveTutorialOverlay> {
   int _index = 0;
   Rect? _targetRect;
+  Rect? _navRect;
   bool _sheetOpen = false;
 
   @override
@@ -178,22 +183,33 @@ class _LiveTutorialOverlayState extends State<_LiveTutorialOverlay> {
     _applyStep();
   }
 
+  Rect? _measureKey(GlobalKey? key) {
+    if (key?.currentContext == null) return null;
+    final box = key!.currentContext!.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    final offset = box.localToGlobal(Offset.zero);
+    return (offset & box.size).inflate(6);
+  }
+
   void _applyStep() {
     final step = widget.steps[_index];
     widget.controller.setActiveWindow(step.window);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      Rect? rect;
-      final key = step.targetKey;
-      if (key?.currentContext != null) {
-        final box = key!.currentContext!.findRenderObject() as RenderBox?;
-        if (box != null && box.hasSize) {
-          final offset = box.localToGlobal(Offset.zero);
-          rect = (offset & box.size).inflate(6);
-        }
+      final tCtx = step.targetKey?.currentContext;
+      if (tCtx != null) {
+        await Scrollable.ensureVisible(
+          tCtx,
+          duration: const Duration(milliseconds: 180),
+          alignment: 0.4,
+        );
       }
-      setState(() => _targetRect = rect);
+      if (!mounted) return;
+      setState(() {
+        _navRect = _measureKey(step.navKey);
+        _targetRect = _measureKey(step.targetKey);
+      });
     });
   }
 
@@ -251,9 +267,8 @@ class _LiveTutorialOverlayState extends State<_LiveTutorialOverlay> {
     final mq = MediaQuery.of(context);
     final isLast = _index == widget.steps.length - 1;
 
-    // Position callout card above or below the spotlighted target
     final showBelow = _targetRect == null ||
-        _targetRect!.center.dy < mq.size.height * 0.5;
+        _targetRect!.center.dy < mq.size.height * 0.48;
 
     return Material(
       type: MaterialType.transparency,
@@ -263,6 +278,7 @@ class _LiveTutorialOverlayState extends State<_LiveTutorialOverlay> {
             child: CustomPaint(
               painter: _SpotlightPainter(
                 rect: _targetRect,
+                navRect: _navRect,
                 borderColor: rc.accentBlue,
               ),
             ),
@@ -272,13 +288,13 @@ class _LiveTutorialOverlayState extends State<_LiveTutorialOverlay> {
             right: 16,
             top: showBelow
                 ? ((_targetRect?.bottom ?? mq.padding.top + 64) + 14)
-                    .clamp(mq.padding.top + 16, mq.size.height - 250)
+                    .clamp(mq.padding.top + 16, mq.size.height - 260)
                 : null,
             bottom: showBelow
                 ? null
                 : ((mq.size.height - (_targetRect?.top ?? mq.size.height * 0.6)) +
                         14)
-                    .clamp(mq.padding.bottom + 16, mq.size.height - 250),
+                    .clamp(mq.padding.bottom + 16, mq.size.height - 260),
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -389,8 +405,14 @@ class _LiveTutorialOverlayState extends State<_LiveTutorialOverlay> {
 }
 
 class _SpotlightPainter extends CustomPainter {
-  const _SpotlightPainter({required this.rect, required this.borderColor});
+  const _SpotlightPainter({
+    required this.rect,
+    required this.navRect,
+    required this.borderColor,
+  });
+
   final Rect? rect;
+  final Rect? navRect;
   final Color borderColor;
 
   @override
@@ -398,21 +420,29 @@ class _SpotlightPainter extends CustomPainter {
     final bgPath = Path()
       ..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
 
-    if (rect != null) {
-      final rrect = RRect.fromRectAndRadius(rect!, const Radius.circular(14));
-      bgPath.addRRect(rrect);
+    final cutouts = <RRect>[
+      if (navRect != null)
+        RRect.fromRectAndRadius(navRect!, const Radius.circular(12)),
+      if (rect != null)
+        RRect.fromRectAndRadius(rect!, const Radius.circular(14)),
+    ];
+
+    if (cutouts.isNotEmpty) {
+      for (final c in cutouts) {
+        bgPath.addRRect(c);
+      }
       bgPath.fillType = PathFillType.evenOdd;
       canvas.drawPath(
         bgPath,
         Paint()..color = Colors.black.withValues(alpha: 0.68),
       );
-      canvas.drawRRect(
-        rrect,
-        Paint()
-          ..color = borderColor
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5,
-      );
+      final stroke = Paint()
+        ..color = borderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5;
+      for (final c in cutouts) {
+        canvas.drawRRect(c, stroke);
+      }
     } else {
       canvas.drawPath(
         bgPath,
@@ -423,5 +453,7 @@ class _SpotlightPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SpotlightPainter old) =>
-      old.rect != rect || old.borderColor != borderColor;
+      old.rect != rect ||
+      old.navRect != navRect ||
+      old.borderColor != borderColor;
 }

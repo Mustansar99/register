@@ -129,6 +129,7 @@ class _CategoryBudgetsScreenState extends State<CategoryBudgetsScreen> {
                   ),
                 ),
                 TextButton.icon(
+                  key: widget.controller.keyBudgetNewBtn,
                   onPressed: () => _openEditor(),
                   icon: Icon(Icons.add_rounded, color: rc.accentBlue),
                   label: Text(
