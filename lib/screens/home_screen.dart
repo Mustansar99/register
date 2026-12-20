@@ -852,22 +852,139 @@ class _SingleDayFeed extends StatelessWidget {
     final rc = Theme.of(context).extension<RegisterColors>()!;
     final spec = Theme.of(context).extension<RegisterThemeSpec>()!;
     final dayEntries = controller.entriesForSelectedDay(tab);
+    final todaySpent = controller.todaySpentForTab(tab);
+    final todayAdded = controller.todayIncomeForTab(tab);
+    final monthSpent = controller.monthlySpentForTab(tab);
 
     double dayAdded = 0;
     double daySpent = 0;
     for (final e in dayEntries) {
-      if (e.type == EntryType.income) dayAdded += e.amount;
-      if (e.type == EntryType.expense) daySpent += e.amount;
+      if (e.type == EntryType.income && !e.isBalanceAdjustment) {
+        dayAdded += e.amount;
+      }
+      if (e.type == EntryType.expense && !e.isBalanceAdjustment) {
+        daySpent += e.amount;
+      }
     }
 
-    final mSpent = controller.monthlySpentForTab(tab);
+    final mSpent = monthSpent;
     final budget = controller.monthlyBudget;
     final ratio = budget > 0 ? (mSpent / budget).clamp(0.0, 1.0) : 0.0;
     final overBudget = budget > 0 && mSpent > budget;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 120),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 120),
       children: [
+        // Clearer Totals Strip: Today's Total + Total Spending This Month
+        Row(
+          children: [
+            Expanded(
+              child: TactileLedgerCard(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "TODAY'S TOTAL",
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.7,
+                          color: rc.inkSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        controller.formatAmount(todaySpent),
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: todaySpent > 0 ? rc.expenseRed : rc.inkPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '+${controller.formatAmount(todayAdded)} added',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: rc.incomeGreen,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TactileLedgerCard(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'SPENT THIS MONTH',
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.7,
+                          color: rc.inkSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        controller.formatAmount(monthSpent),
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: rc.inkPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        DateFormat('MMMM yyyy').format(controller.selectedMonth),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: rc.inkSecondary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+
+        // Entry-Type Toggle Bar: All / Spending / Addition / Transfer
+        _EntryFilterBar(controller: controller),
+        const SizedBox(height: 10),
+
         TactileLedgerCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -999,10 +1116,11 @@ class _SingleDayFeed extends StatelessWidget {
                       onTap: () {
                         controller.hapticLight();
                         if (entry.type == EntryType.transfer) {
-                          showDayFileModal(
+                          showTransferSheet(
                             context,
-                            date: controller.selectedDate,
                             controller: controller,
+                            targetDate: controller.selectedDate,
+                            existingEntry: entry,
                           );
                         } else {
                           showEntrySheet(
@@ -1177,6 +1295,69 @@ class _RegisterConsoleKeyState extends State<_RegisterConsoleKey> {
                   ),
                 ),
         ),
+      ),
+    );
+  }
+}
+
+class _EntryFilterBar extends StatelessWidget {
+  const _EntryFilterBar({required this.controller});
+  final RegisterController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final rc = Theme.of(context).extension<RegisterColors>()!;
+    final spec = Theme.of(context).extension<RegisterThemeSpec>()!;
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: rc.tabBarBg,
+        borderRadius: BorderRadius.circular(spec.buttonRadius),
+        border: Border.all(color: rc.ruledLine, width: spec.borderWidth),
+      ),
+      child: Row(
+        children: EntryFilter.values.map((filter) {
+          final selected = controller.entryFilter == filter;
+          final activeColor = switch (filter) {
+            EntryFilter.all => rc.accentBlue,
+            EntryFilter.expense => rc.expenseRed,
+            EntryFilter.income => rc.incomeGreen,
+            EntryFilter.transfer => rc.transferAmber,
+          };
+          return Expanded(
+            child: GestureDetector(
+              onTap: () {
+                controller.hapticSelection();
+                controller.setEntryFilter(filter);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                decoration: BoxDecoration(
+                  color: selected ? rc.cardBg : Colors.transparent,
+                  borderRadius: BorderRadius.circular(
+                    (spec.buttonRadius - 3).clamp(4.0, 20.0),
+                  ),
+                  border: selected
+                      ? Border.all(color: activeColor, width: 1.2)
+                      : null,
+                ),
+                child: Text(
+                  filter.label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? activeColor : rc.inkSecondary,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }

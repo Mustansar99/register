@@ -42,13 +42,34 @@ class InkEntryRow extends StatelessWidget {
         amountColor = rc.incomeGreen;
         prefix = '+ ';
       case EntryType.transfer:
-        amountColor = rc.transferAmber;
-        prefix = '⇄ ';
+        if (activeTab != AccountType.all && entry.toAccount == activeTab) {
+          amountColor = rc.incomeGreen;
+          prefix = '+ ';
+        } else if (activeTab != AccountType.all && entry.account == activeTab) {
+          amountColor = rc.expenseRed;
+          prefix = '- ';
+        } else {
+          amountColor = rc.transferAmber;
+          prefix = '⇄ ';
+        }
     }
 
     final subtitleParts = <String>[];
-    if (activeTab == AccountType.all && entry.type != EntryType.transfer) {
+    if (entry.type == EntryType.transfer && entry.toAccount != null) {
+      if (activeTab == AccountType.all) {
+        subtitleParts.add('From ${entry.account.label} to ${entry.toAccount!.label}');
+      } else if (entry.toAccount == activeTab) {
+        subtitleParts.add('Received from ${entry.account.label}');
+      } else {
+        subtitleParts.add('Sent to ${entry.toAccount!.label}');
+      }
+    } else if (activeTab == AccountType.all) {
       subtitleParts.add(entry.account.label);
+    }
+    if (entry.isBalanceAdjustment) {
+      subtitleParts.add('Balance adjustment');
+    } else if (entry.isUncategorized) {
+      subtitleParts.add('Tap to select category');
     }
     if (entry.note.trim().isNotEmpty) {
       subtitleParts.add(entry.note.trim());

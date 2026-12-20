@@ -12,6 +12,17 @@ import '../services/drive_backup_service.dart';
 import '../services/notification_service.dart';
 import '../theme/register_theme.dart';
 
+/// Filter for entry types shown in the ledger feed.
+enum EntryFilter {
+  all('All'),
+  expense('Spending'),
+  income('Addition'),
+  transfer('Transfer');
+
+  const EntryFilter(this.label);
+  final String label;
+}
+
 /// Central state controller for Register.
 class RegisterController extends ChangeNotifier {
   RegisterController();
@@ -20,6 +31,7 @@ class RegisterController extends ChangeNotifier {
 
   bool isLoading = true;
   AccountType selectedTab = AccountType.all;
+  EntryFilter entryFilter = EntryFilter.all;
   DateTime selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
   DateTime selectedDate = DateTime(
     DateTime.now().year,
@@ -28,6 +40,7 @@ class RegisterController extends ChangeNotifier {
   );
 
   List<LedgerEntry> monthEntries = [];
+  List<LedgerEntry> todayEntries = [];
   List<CategoryItem> categories = [];
   Map<AccountType, double> accountBalances = {
     AccountType.cash: 0,
@@ -123,11 +136,32 @@ class RegisterController extends ChangeNotifier {
       selectedMonth.year,
       selectedMonth.month,
     );
+    final now = DateTime.now();
+    if (selectedMonth.year == now.year && selectedMonth.month == now.month) {
+      todayEntries = monthEntries.where((e) {
+        return e.timestamp.year == now.year &&
+            e.timestamp.month == now.month &&
+            e.timestamp.day == now.day;
+      }).toList();
+    } else {
+      final curMonthEntries = await _db.getEntriesForMonth(now.year, now.month);
+      todayEntries = curMonthEntries.where((e) {
+        return e.timestamp.year == now.year &&
+            e.timestamp.month == now.month &&
+            e.timestamp.day == now.day;
+      }).toList();
+    }
   }
 
   void setTab(AccountType tab) {
     if (selectedTab == tab) return;
     selectedTab = tab;
+    notifyListeners();
+  }
+
+  void setEntryFilter(EntryFilter filter) {
+    if (entryFilter == filter) return;
+    entryFilter = filter;
     notifyListeners();
   }
 
@@ -179,11 +213,22 @@ class RegisterController extends ChangeNotifier {
   Future<void> jumpToToday() => setSelectedDate(DateTime.now());
 
   /// Entries visible in [tab] for the currently selected single day.
-  List<LedgerEntry> entriesForSelectedDay(AccountType tab) {
+  List<LedgerEntry> entriesForSelectedDay(
+    AccountType tab, {
+    EntryFilter? filter,
+  }) {
+    final activeFilter = filter ?? entryFilter;
     return entriesForTab(tab).where((e) {
-      return e.timestamp.year == selectedDate.year &&
+      final sameDay = e.timestamp.year == selectedDate.year &&
           e.timestamp.month == selectedDate.month &&
           e.timestamp.day == selectedDate.day;
+      if (!sameDay) return false;
+      return switch (activeFilter) {
+        EntryFilter.all => true,
+        EntryFilter.expense => e.type == EntryType.expense,
+        EntryFilter.income => e.type == EntryType.income,
+        EntryFilter.transfer => e.type == EntryType.transfer,
+      };
     }).toList();
   }
 
@@ -212,22 +257,50 @@ class RegisterController extends ChangeNotifier {
     return monthEntries.where((e) => e.involvesAccount(tab)).toList();
   }
 
-  /// Total spent for a tab in the selected month (excludes transfers!).
+  /// Total spent for a tab in the selected month (excludes transfers & balance adjustments).
   double monthlySpentForTab(AccountType tab) {
     double total = 0;
     for (final e in entriesForTab(tab)) {
-      if (e.type == EntryType.expense) {
+      if (e.type == EntryType.expense && !e.isBalanceAdjustment) {
         total += e.amount;
       }
     }
     return total;
   }
 
-  /// Total money added for a tab in the selected month (excludes transfers!).
+  /// Total money added for a tab in the selected month (excludes transfers & balance adjustments).
   double monthlyIncomeForTab(AccountType tab) {
     double total = 0;
     for (final e in entriesForTab(tab)) {
-      if (e.type == EntryType.income) {
+      if (e.type == EntryType.income && !e.isBalanceAdjustment) {
+        total += e.amount;
+      }
+    }
+    return total;
+  }
+
+  /// Today's entries for [tab].
+  List<LedgerEntry> todayEntriesForTab(AccountType tab) {
+    if (tab == AccountType.all) return todayEntries;
+    return todayEntries.where((e) => e.involvesAccount(tab)).toList();
+  }
+
+  /// Today's total spending for [tab] (excludes transfers & balance adjustments).
+  double todaySpentForTab(AccountType tab) {
+    double total = 0;
+    for (final e in todayEntriesForTab(tab)) {
+      if (e.type == EntryType.expense && !e.isBalanceAdjustment) {
+        total += e.amount;
+      }
+    }
+    return total;
+  }
+
+  /// Today's total additions for [tab] (excludes transfers & balance adjustments).
+  double todayIncomeForTab(AccountType tab) {
+    double total = 0;
+    for (final e in todayEntriesForTab(tab)) {
+      if (e.type == EntryType.income && !e.isBalanceAdjustment) {
         total += e.amount;
       }
     }

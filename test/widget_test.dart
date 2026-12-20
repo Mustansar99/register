@@ -25,7 +25,12 @@ void main() {
     );
 
     expect(find.text('REGISTER · TOTAL REMAINING'), findsOneWidget);
-    expect(find.text('All'), findsOneWidget);
+    expect(find.text('All'), findsWidgets);
+    expect(find.text('Spending'), findsOneWidget);
+    expect(find.text('Addition'), findsOneWidget);
+    expect(find.text('Transfer'), findsOneWidget);
+    expect(find.text("TODAY'S TOTAL"), findsOneWidget);
+    expect(find.text('SPENT THIS MONTH'), findsOneWidget);
     expect(find.text('Cash'), findsWidgets);
     expect(find.text('Card'), findsWidgets);
     expect(find.text('Savings'), findsWidgets);
@@ -74,5 +79,65 @@ void main() {
     expect(entry.involvesAccount(AccountType.card), isTrue);
     expect(entry.involvesAccount(AccountType.cash), isTrue);
     expect(entry.involvesAccount(AccountType.savings), isFalse);
+  });
+
+  test('EntryFilter and totals exclude balance_reset adjustments', () {
+    final controller = RegisterController();
+    final now = DateTime.now();
+    controller.selectedDate = DateTime(now.year, now.month, now.day);
+    controller.selectedMonth = DateTime(now.year, now.month);
+    controller.monthEntries = [
+      LedgerEntry(
+        type: EntryType.expense,
+        amount: 200,
+        account: AccountType.cash,
+        categoryId: 'food',
+        categoryName: 'Food',
+        iconCodePoint: Icons.restaurant_rounded.codePoint,
+        timestamp: now,
+      ),
+      LedgerEntry(
+        type: EntryType.expense,
+        amount: 80,
+        account: AccountType.cash,
+        categoryId: 'balance_reset',
+        categoryName: 'Cash: Changed from 1980 to 1900',
+        iconCodePoint: Icons.tune_rounded.codePoint,
+        timestamp: now,
+      ),
+      LedgerEntry(
+        type: EntryType.income,
+        amount: 500,
+        account: AccountType.card,
+        categoryId: 'salary',
+        categoryName: 'Salary',
+        iconCodePoint: Icons.work_rounded.codePoint,
+        timestamp: now,
+      ),
+      LedgerEntry(
+        type: EntryType.transfer,
+        amount: 150,
+        account: AccountType.card,
+        toAccount: AccountType.cash,
+        categoryId: 'transfer',
+        categoryName: 'Card → Cash',
+        iconCodePoint: Icons.swap_horiz_rounded.codePoint,
+        timestamp: now,
+      ),
+    ];
+    controller.todayEntries = List.of(controller.monthEntries);
+
+    expect(controller.monthlySpentForTab(AccountType.all), 200);
+    expect(controller.todaySpentForTab(AccountType.all), 200);
+    expect(controller.todayIncomeForTab(AccountType.all), 500);
+
+    controller.setEntryFilter(EntryFilter.transfer);
+    expect(controller.entriesForSelectedDay(AccountType.all).length, 1);
+
+    controller.setEntryFilter(EntryFilter.expense);
+    expect(controller.entriesForSelectedDay(AccountType.all).length, 2);
+
+    controller.setEntryFilter(EntryFilter.all);
+    expect(controller.entriesForSelectedDay(AccountType.all).length, 4);
   });
 }

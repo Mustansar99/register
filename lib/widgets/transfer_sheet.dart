@@ -13,6 +13,7 @@ Future<void> showTransferSheet(
   BuildContext context, {
   required RegisterController controller,
   DateTime? targetDate,
+  LedgerEntry? existingEntry,
 }) {
   return showModalBottomSheet(
     context: context,
@@ -25,6 +26,7 @@ Future<void> showTransferSheet(
       child: _TransferSheet(
         controller: controller,
         targetDate: targetDate ?? DateTime.now(),
+        existingEntry: existingEntry,
       ),
     ),
   );
@@ -34,10 +36,12 @@ class _TransferSheet extends StatefulWidget {
   const _TransferSheet({
     required this.controller,
     required this.targetDate,
+    this.existingEntry,
   });
 
   final RegisterController controller;
   final DateTime targetDate;
+  final LedgerEntry? existingEntry;
 
   @override
   State<_TransferSheet> createState() => _TransferSheetState();
@@ -54,17 +58,29 @@ class _TransferSheetState extends State<_TransferSheet> {
   @override
   void initState() {
     super.initState();
-    final active = widget.controller.selectedTab;
-    _from = active == AccountType.all ? AccountType.card : active;
-    _to = _from == AccountType.cash ? AccountType.savings : AccountType.cash;
-    final now = DateTime.now();
-    _selectedDateTime = DateTime(
-      widget.targetDate.year,
-      widget.targetDate.month,
-      widget.targetDate.day,
-      now.hour,
-      now.minute,
-    );
+    final existing = widget.existingEntry;
+    if (existing != null) {
+      _from = existing.account;
+      _to = existing.toAccount ??
+          (_from == AccountType.cash ? AccountType.savings : AccountType.cash);
+      _amountCtrl.text = existing.amount == existing.amount.roundToDouble()
+          ? existing.amount.toStringAsFixed(0)
+          : existing.amount.toStringAsFixed(2);
+      _noteCtrl.text = existing.note;
+      _selectedDateTime = existing.timestamp;
+    } else {
+      final active = widget.controller.selectedTab;
+      _from = active == AccountType.all ? AccountType.card : active;
+      _to = _from == AccountType.cash ? AccountType.savings : AccountType.cash;
+      final now = DateTime.now();
+      _selectedDateTime = DateTime(
+        widget.targetDate.year,
+        widget.targetDate.month,
+        widget.targetDate.day,
+        now.hour,
+        now.minute,
+      );
+    }
   }
 
   @override
@@ -132,6 +148,7 @@ class _TransferSheetState extends State<_TransferSheet> {
     }
 
     final entry = LedgerEntry(
+      id: widget.existingEntry?.id,
       type: EntryType.transfer,
       amount: raw,
       account: _from,
@@ -143,7 +160,18 @@ class _TransferSheetState extends State<_TransferSheet> {
       timestamp: _selectedDateTime,
     );
 
-    await widget.controller.addEntry(entry);
+    if (widget.existingEntry != null) {
+      await widget.controller.updateEntry(entry);
+    } else {
+      await widget.controller.addEntry(entry);
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _delete() async {
+    final id = widget.existingEntry?.id;
+    if (id == null) return;
+    await widget.controller.deleteEntry(id);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -247,24 +275,42 @@ class _TransferSheetState extends State<_TransferSheet> {
 
                 // From -> To selector
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: _AccountDropdown(
-                        label: 'From',
-                        value: _from,
-                        onChanged: (val) {
-                          setState(() {
-                            _from = val;
-                            if (_to == _from) {
-                              _to = AccountType.concreteAccounts
-                                  .firstWhere((a) => a != _from);
-                            }
-                          });
-                        },
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _AccountDropdown(
+                            label: 'From (Source)',
+                            value: _from,
+                            onChanged: (val) {
+                              setState(() {
+                                _from = val;
+                                if (_to == _from) {
+                                  _to = AccountType.concreteAccounts
+                                      .firstWhere((a) => a != _from);
+                                }
+                              });
+                            },
+                          ),
+                          const SizedBox(height: 4),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4),
+                            child: Text(
+                              'Bal: ${widget.controller.formatAmount(widget.controller.balanceFor(_from))}',
+                              style: TextStyle(
+                                fontFamily: 'monospace',
+                                fontSize: 11,
+                                color: rc.inkSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
                       child: IconButton.filledTonal(
                         onPressed: _swap,
                         icon: const Icon(Icons.swap_horiz_rounded),
@@ -272,18 +318,35 @@ class _TransferSheetState extends State<_TransferSheet> {
                       ),
                     ),
                     Expanded(
-                      child: _AccountDropdown(
-                        label: 'To',
-                        value: _to,
-                        onChanged: (val) {
-                          setState(() {
-                            _to = val;
-                            if (_from == _to) {
-                              _from = AccountType.concreteAccounts
-                                  .firstWhere((a) => a != _to);
-                            }
-                          });
-                        },
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _AccountDropdown(
+                            label: 'To (Recipient)',
+                            value: _to,
+                            onChanged: (val) {
+                              setState(() {
+                                _to = val;
+                                if (_from == _to) {
+                                  _from = AccountType.concreteAccounts
+                                      .firstWhere((a) => a != _to);
+                                }
+                              });
+                            },
+                          ),
+                          const SizedBox(height: 4),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4),
+                            child: Text(
+                              'Bal: ${widget.controller.formatAmount(widget.controller.balanceFor(_to))}',
+                              style: TextStyle(
+                                fontFamily: 'monospace',
+                                fontSize: 11,
+                                color: rc.inkSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -367,21 +430,48 @@ class _TransferSheetState extends State<_TransferSheet> {
                 ),
               ),
               const SizedBox(height: 10),
-              FilledButton(
-                onPressed: _submit,
-                style: FilledButton.styleFrom(
-                  backgroundColor: rc.transferAmber,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+              Row(
+                children: [
+                  if (widget.existingEntry != null) ...[
+                    OutlinedButton.icon(
+                      onPressed: _delete,
+                      icon: Icon(Icons.delete_outline_rounded,
+                          color: rc.expenseRed, size: 18),
+                      label: Text('Delete',
+                          style: TextStyle(color: rc.expenseRed)),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(
+                            color: rc.expenseRed.withValues(alpha: 0.45)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _submit,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: rc.transferAmber,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Text(
+                        widget.existingEntry != null
+                            ? 'Update ${_from.label} → ${_to.label}'
+                            : 'Transfer ${_from.label} → ${_to.label}',
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ),
-                ),
-                child: Text(
-                  'Transfer ${_from.label} → ${_to.label}',
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w700),
-                ),
+                ],
               ),
             ],
           ),

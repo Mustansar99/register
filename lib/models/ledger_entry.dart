@@ -48,12 +48,16 @@ class LedgerEntry {
       ? Icons.swap_horiz_rounded
       : resolveCategoryIcon(iconCodePoint);
 
+  bool get isBalanceAdjustment => categoryId == 'balance_reset';
+
+  bool get isUncategorized => categoryId == 'uncategorized';
+
   bool involvesAccount(AccountType target) {
     if (target == AccountType.all) return true;
     return account == target || toAccount == target;
   }
 
-  /// Display title: e.g. "Card -> Cash" for transfers, or categoryName otherwise.
+  /// Display title: e.g. "Card → Cash" for transfers, or categoryName otherwise.
   String displayTitle() {
     if (type == EntryType.transfer && toAccount != null) {
       return '${account.label} → ${toAccount!.label}';
