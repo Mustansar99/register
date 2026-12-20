@@ -899,7 +899,7 @@ class _SingleDayFeed extends StatelessWidget {
       children: [
         // Monthly Budget Tab right above Today's Total Spending
         InkWell(
-          key: controller.keyBudgetCard,
+          key: tab == AccountType.all ? controller.keyBudgetCard : null,
           onTap: onEditBudget,
           borderRadius: BorderRadius.circular(spec.cardRadius),
           child: TactileLedgerCard(
@@ -967,7 +967,7 @@ class _SingleDayFeed extends StatelessWidget {
 
         // Clearer Totals Strip: Selected Day's Total + Total Spending This Month
         Row(
-          key: controller.keyTotals,
+          key: tab == AccountType.all ? controller.keyTotals : null,
           children: [
             Expanded(
               child: TactileLedgerCard(
@@ -1078,7 +1078,7 @@ class _SingleDayFeed extends StatelessWidget {
 
         // Entry-Type Toggle Bar: All / Spending / Addition / Transfer
         _EntryFilterBar(
-          key: controller.keyFilterBar,
+          key: tab == AccountType.all ? controller.keyFilterBar : null,
           controller: controller,
         ),
         const SizedBox(height: 10),

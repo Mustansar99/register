@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/account_type.dart';
 import '../state/register_controller.dart';
 import '../theme/register_theme.dart';
 import 'entry_sheet.dart';
@@ -29,6 +30,7 @@ Future<void> runLiveRegisterTutorial(
   required RegisterController controller,
 }) async {
   controller.setActiveWindow(RegisterWindow.ledger);
+  controller.setTab(AccountType.all);
   await Future<void>.delayed(const Duration(milliseconds: 120));
   if (!context.mounted) return;
 
