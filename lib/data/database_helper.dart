@@ -139,6 +139,23 @@ class DatabaseHelper {
     return rows.map(LedgerEntry.fromMap).toList();
   }
 
+  Future<List<LedgerEntry>> getEntriesInRange(
+    DateTime start,
+    DateTime endExclusive,
+  ) async {
+    final db = await database;
+    final rows = await db.query(
+      'entries',
+      where: 'timestamp >= ? AND timestamp < ?',
+      whereArgs: [
+        start.millisecondsSinceEpoch,
+        endExclusive.millisecondsSinceEpoch,
+      ],
+      orderBy: 'timestamp DESC, id DESC',
+    );
+    return rows.map(LedgerEntry.fromMap).toList();
+  }
+
   /// Computes net balances for Cash, Card, and Savings across all time.
   Future<Map<AccountType, double>> getAccountBalances() async {
     final db = await database;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:register/models/account_type.dart';
+import 'package:register/models/category_budget.dart';
 import 'package:register/models/ledger_entry.dart';
 import 'package:register/screens/home_screen.dart';
 import 'package:register/state/register_controller.dart';
@@ -174,5 +175,62 @@ void main() {
       newBalance: 1980,
     );
     expect(noChange, isNull);
+  });
+
+  test('CategoryBudgetStats computes weekly Mon-Sun, Cash/Card/Total, and daily allowance', () {
+    // 2026-12-16 is a Wednesday -> Monday is Dec 14, Sunday is Dec 20 (5 days remaining incl. Wed)
+    final wednesday = DateTime(2026, 12, 16, 12, 0);
+    final budget = CategoryBudget(
+      id: 'b1',
+      categoryId: 'food',
+      categoryName: 'Food',
+      period: BudgetPeriod.weekly,
+      limitAmount: 1000,
+      createdAt: wednesday,
+    );
+
+    final entries = [
+      LedgerEntry(
+        type: EntryType.expense,
+        amount: 200,
+        account: AccountType.cash,
+        categoryId: 'food',
+        categoryName: 'Food',
+        iconCodePoint: Icons.restaurant_rounded.codePoint,
+        timestamp: DateTime(2026, 12, 14, 10, 0), // Monday
+      ),
+      LedgerEntry(
+        type: EntryType.expense,
+        amount: 300,
+        account: AccountType.card,
+        categoryId: 'food',
+        categoryName: 'Food',
+        iconCodePoint: Icons.restaurant_rounded.codePoint,
+        timestamp: DateTime(2026, 12, 16, 9, 0), // Wednesday
+      ),
+      LedgerEntry(
+        type: EntryType.expense,
+        amount: 999,
+        account: AccountType.cash,
+        categoryId: 'food',
+        categoryName: 'Food',
+        iconCodePoint: Icons.restaurant_rounded.codePoint,
+        timestamp: DateTime(2026, 12, 13, 20, 0), // Prior Sunday (excluded)
+      ),
+    ];
+
+    final stats = CategoryBudgetStats.compute(
+      budget: budget,
+      entries: entries,
+      now: wednesday,
+    );
+
+    expect(stats.totalSpent, 500);
+    expect(stats.cashSpent, 200);
+    expect(stats.cardSpent, 300);
+    expect(stats.remaining, 500);
+    expect(stats.isOverspent, isFalse);
+    expect(stats.daysRemaining, 5); // Wed, Thu, Fri, Sat, Sun
+    expect(stats.dailyAllowance, 100);
   });
 }
